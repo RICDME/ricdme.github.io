@@ -57,7 +57,7 @@ const info=await d.evaluate(()=>{const sp=bioPgts().find(p=>p.spec)?.spec;const 
   rows.push({u:'901',t:D+' 07:55:00'},{u:'901',t:D+' 14:10:00'},{u:'902',t:D+' 08:40:00'},{u:'902',t:D+' 14:05:00'})}
  DB.bioLocal=rows;BIO.key='';persist();return{sp,ids:L.map(p=>p.id),other:bioPgts().find(p=>!p.bioNo&&p.spec===sp)?.id}});
 /* a PGT with no machine number is not absent */
-s=await d.evaluate(async id=>{await bioLoad(iso(TODAY),iso(TODAY),true);const r=bioDay(iso(new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()-1))).rows.find(x=>x.p.id===id);return r?{st:r.st,why:r.why,notes:r.notes.join()}:null},info.other);
+s=await d.evaluate(async id=>{await bioLoad(iso(TODAY),iso(TODAY),true);let k=1;while(k<8){const D=iso(new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()-k));if(!bioCfg().off.includes(P(D).getDay())&&!bioHol().includes(D))break;k++}const r=bioDay(iso(new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()-k))).rows.find(x=>x.p.id===id);return r?{st:r.st,why:r.why,notes:r.notes.join()}:null},info.other);
 expect(s&&s.st==='Not on duty'&&/No machine number/.test(s.why)&&!/no machine number/.test(s.notes),'a PGT with no machine number: "Not on duty · No machine number yet", not absent');
 /* department chips count every PGT */
 await go(d,'#bio');await d.waitForTimeout(400);
