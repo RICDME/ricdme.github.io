@@ -319,7 +319,7 @@ document.addEventListener("change",e=>{const s=e.target.closest&&e.target.closes
 
 /* ---------- PGT profile ---------- */
 function cpcPgtHtml(p){const L=cpcAll().filter(x=>x.pid===p.id).sort((a,b)=>a.d<b.d?-1:1),c=cpcCur(p),t=iso(TODAY);
- const fy=c.comp&&c.active?cpcFrom(p):null;if(!L.length&&!(c.active&&c.comp&&c.comp>t))return"";
+ const fy=c.comp&&c.active?cpcFrom(p):null;if(!L.length&&!(c.active&&c.comp&&c.comp>t&&fy&&fy<=cpcAdd(t,90)))return"";
  const done=L.find(x=>x.st==="held"),on=L.find(x=>cpcLive(x)&&x.st!=="held");
  const line=x=>{const f=cpcMentor(x);return`<li><a href="#cpcm-${x.id}">${fd(x.d)}</a> · <span class="pill ${cpcSt(x)[1]}">${cpcSt(x)[0]}</span>${x.case&&x.case.title?` · ${esc(x.case.title)}`:""}${f?` <span class="subt">· mentor ${esc(facName(f))}</span>`:""}</li>`};
  const head=done?`<p style="margin:0" id="pgt-cpc-st"><b class="d-ok">Presented</b> on ${fd(done.held&&done.held.on||done.d)}${done.case&&done.case.title?`: ${esc(done.case.title)}`:""}.</p>`
@@ -329,7 +329,7 @@ function cpcPgtHtml(p){const L=cpcAll().filter(x=>x.pid===p.id).sort((a,b)=>a.d<
 {const _v=vPgt;vPgt=function(){const h=_v.apply(this,arguments),p=DB.pgts.find(x=>x.id===route.id);if(!p||h.includes('id="pgt-cpc"'))return h;let s="";try{s=cpcPgtHtml(p)}catch(e){}if(!s)return h;
  const k='<div class="panel"><h3>Personal</h3>';return h.includes(k)?h.replace(k,s+k):h+s}}
 {const _g=pgtGlance;pgtGlance=function(p){const h=_g.apply(this,arguments);if(!h||!p)return h;const L=cpcAll().filter(x=>x.pid===p.id),done=L.find(x=>x.st==="held"),on=L.find(x=>cpcLive(x)&&x.st!=="held"),c=cpcCur(p);
- if(!done&&!on&&!(c.active&&c.comp&&c.comp>iso(TODAY)))return h;
+ if(!done&&!on&&!(c.active&&c.comp&&c.comp>iso(TODAY)&&cpcFrom(p)<=iso(TODAY)))return h;
  const tile=`<button type="button" class="gl-t" data-glsec="CPC"><span class="gl-l">CPC</span><span class="gl-v">${done?"Presented":on?fd(on.d):"Not scheduled"}</span><span class="gl-s">${done?fd(done.held&&done.held.on||done.d):on?esc(cpcSt(on)[0]):`Present by ${fd(cpcDue(p))}`}</span></button>`;
  return h.replace(/<\/div>$/,tile+"</div>")}}
 
