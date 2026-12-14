@@ -7695,7 +7695,7 @@ setInterval(dayCheck,60000);document.addEventListener("visibilitychange",()=>{if
 {const _c=closeSheet;closeSheet=function(){_c();if(UI.dayStale){UI.dayStale=0;setTimeout(render,0)}}}
 
 /* 3 · new version available */
-const APP_BUILD="94c8dbc1b61f";
+const APP_BUILD="aaedeb933a62";
 let VER={seen:0,shown:0};
 function verCheck(force){if(typeof LIVE==="undefined"||!LIVE||APP_BUILD.indexOf("_")===0||VER.shown)return;const t=Date.now();if(!force&&t-VER.seen<10*60000)return;VER.seen=t;
  fetch("index.html?vc="+t,{cache:"no-store"}).then(r=>r.ok?r.text():"").then(h=>{const m=h.match(/const APP_BUILD="([0-9a-f]{8,})"/);if(m&&m[1]!==APP_BUILD)verNew()}).catch(()=>{})}
@@ -12847,11 +12847,12 @@ details.mc-old>summary{cursor:pointer;font-weight:600;padding:10px 2px}
    Settings DB.settings.cpc {time,venue,before (months before completion),
      com:[{id,fid|name,mobile,chair}]} — the CPC committee (chair and members);
    the moderator of each CPC is one of them.
-   The roster: last Saturday of each month (any date can be changed);
-   cpcPlan() fills the months: earliest completion first, a different
-   department from the month before when that does not make anyone late,
-   and an extra CPC (the Saturday before) in a month when someone would
-   otherwise miss. Months that are locked, have a case, or are past are kept.
+   The roster is made by hand ("Add a CPC"): the form suggests the last
+   Saturday of the next free month, the PGT's supervisor as mentor and the
+   PGT's department as lead. The app never fills the roster by itself; it
+   lists final-year PGTs not on it yet, and those who cannot be fitted in
+   before completion. CPCs an earlier version planned (lock false, not yet
+   started) can be removed in one go ("cpc-clear").
    Invitations and requests go through the WhatsApp page (msgSet); an
    invitation card can be downloaded. The PGT profile shows the CPC.
    Not here (on purpose): marks, QR attendance, QA action points.
@@ -12905,37 +12906,16 @@ function cpcPool(skip){const has=new Set((skip||cpcAll()).filter(cpcLive).map(x=
 /* the first date a new CPC can be planned for: three weeks ahead (the SOP's T-21) */
 const cpcFirst=()=>cpcAdd(iso(TODAY),21);
 
-/* ---------- planning the roster ---------- */
-function cpcPlan(){const t=iso(TODAY),start=cpcFirst(),all=cpcAll();
- const keep=all.filter(x=>x.lock||x.st!=="rostered"||x.d<start),pool=cpcPool(keep),
-  L=pool.map(p=>({p,from:cpcFrom(p),due:cpcDue(p),comp:cpcComp(p)})).filter(o=>o.due).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:a.p.name.localeCompare(b.p.name));
- const byM=new Map();keep.filter(cpcLive).forEach(x=>{const m=x.d.slice(0,7);byM.set(m,(byM.get(m)||[]).concat(x))});
- const out=[],M=cpcCom(),lastMod=keep.filter(x=>x.mod).sort((a,b)=>a.d<b.d?-1:1).pop();let mi=lastMod?Math.max(0,M.findIndex(m=>m.id===lastMod.mod)+1):0;
- const end=L.reduce((a,o)=>o.due>a?o.due:a,start).slice(0,7);let left=L.slice(),prev=null;
- const mk=(o,D,extra)=>({id:uid("CPC"),d:D,pid:o.p.id,fid:(cpcCur(o.p).sup||{}).id||"",lead:o.p.spec||"",mod:"",extra:!!extra,lock:false,st:"rostered",chk:{},log:[],at:new Date().toISOString(),by:ME});
- for(let m=start.slice(0,7),n=0;m<=end&&n<120;m=mAdd(m,1),n++){const have=byM.get(m)||[];
-  if(have.length){const h=have[have.length-1],hp=cpcPgt(h);prev=h.lead||(hp&&hp.spec)||prev;continue}
-  const D=cpcLastSat(m);if(D<start)continue;
-  const can=left.filter(o=>o.from<=D&&D<=o.due&&D<o.comp&&!cpcAway(o.p,D));if(!can.length){prev=null;continue}
-  let pick=can[0];if(prev&&pick.p.spec===prev){const nx=cpcLastSat(mAdd(m,1));if(pick.due>=nx){const alt=can.find(o=>o.p.spec!==prev);if(alt)pick=alt}}
-  out.push(mk(pick,D));left=left.filter(o=>o!==pick);prev=pick.p.spec;byM.set(m,[out[out.length-1]])}
- /* someone would miss: an extra CPC on another Saturday of a month (the Saturday before the last, then earlier),
-    in the latest month that still fits, so every PGT presents before completion */
- let extra=0;const miss=[];
- left.forEach(o=>{let put=false;for(let m=o.due.slice(0,7);!put&&m>=start.slice(0,7)&&m>=String(o.from).slice(0,7);m=mAdd(m,-1)){const have=byM.get(m)||[];
-   for(const D of cpcSats(m).slice(0,-1).reverse()){if(D<start||D<o.from||D>o.due||D>=o.comp||have.some(x=>x.d===D)||cpcAway(o.p,D))continue;const e=mk(o,D,true);out.push(e);byM.set(m,have.concat(e));extra++;put=true;break}}
-  if(!put)miss.push(o.p)});
- out.sort((a,b)=>a.d<b.d?-1:1).forEach(x=>{if(M.length){x.mod=M[mi%M.length].id;mi++}});
- DB.cpc=keep.concat(out);return{n:out.length,extra,miss}}
-
 /* ---------- the roster page ---------- */
+/* CPCs the earlier planner made: not changed by hand and nothing done yet */
+const cpcAuto=()=>cpcAll().filter(x=>!x.lock&&x.st==="rostered"&&!x.case&&!x.inv&&!x.held);
 UI.cpcF=UI.cpcF||"up";
 function cpcNext(){const t=iso(TODAY);return cpcAll().filter(x=>cpcLive(x)&&x.st!=="held"&&x.d>=t).sort((a,b)=>a.d<b.d?-1:1)[0]||null}
 function cpcMissing(){const first=cpcFirst(),used=new Set(cpcAll().filter(cpcLive).map(x=>x.d));
  const free=o=>{const a=o.from>first?o.from:first,b=o.due<o.comp?o.due:cpcAdd(o.comp,-1);for(let m=a.slice(0,7);m<=b.slice(0,7);m=mAdd(m,1))for(const D of cpcSats(m))if(D>=a&&D<=b&&!used.has(D)&&!cpcAway(o.p,D))return true;return false};
  return cpcPool().map(p=>({p,due:cpcDue(p),from:cpcFrom(p),comp:cpcComp(p)})).filter(o=>o.due).sort((a,b)=>a.due<b.due?-1:1).map(o=>({...o,late:o.due<first||!free(o)}))}
 function cpcRowHtml(x,can){const p=cpcPgt(x),f=cpcMentor(x),m=cpcMem(x.mod),[sl,sc]=cpcSt(x),c=p?cpcCur(p):{},sup=p&&c.sup&&f&&c.sup.id===f.id,aw=p&&x.st!=="held"&&x.st!=="off"?cpcAway(p,x.d):null;
- return`<tr class="click" data-cpc="${x.id}"><td><a href="#cpcm-${x.id}"><b>${fd(x.d)}</b></a><div class="subt">${P(x.d).toLocaleDateString("en-GB",{weekday:"long"})}${x.extra?' · <span class="cpc-tag">Extra CPC</span>':""}${x.lock?' · <span class="cpc-tag">Fixed</span>':""}</div></td>
+ return`<tr class="click" data-cpc="${x.id}"><td><a href="#cpcm-${x.id}"><b>${fd(x.d)}</b></a><div class="subt">${P(x.d).toLocaleDateString("en-GB",{weekday:"long"})}</div></td>
  <td>${p?`<a href="#pgt-${p.id}">${esc(cpcName(p))}</a><div class="subt">${esc(p.spec||"")} · ${esc(p.program||"")}${c.comp?` · completes ${fd(c.comp)}`:""}</div>`:'<span class="subt">No PGT</span>'}${aw?`<div class="d-red" style="font-size:12.5px">${esc(aw)}</div>`:""}</td>
  <td>${f?esc(facName(f)):'<span class="d-amber">None</span>'}${f?`<div class="subt">${sup?"Supervisor":"Mentor (not the supervisor)"}</div>`:""}</td><td>${esc(x.lead||"")}</td><td>${m?esc(cpcMemName(m)):'<span class="subt">—</span>'}</td>
  <td class="wrapcell">${x.case&&x.case.title?esc(x.case.title):'<span class="subt">Not chosen yet</span>'}</td><td><span class="pill ${sc}">${sl}</span>${x.inv&&x.st!=="held"?'<div class="subt">Invited</div>':""}</td></tr>`}
@@ -12944,19 +12924,20 @@ function vCpc(){const C=cpcCfg(),can=!isViewer(),t=iso(TODAY),A=cpcAll().slice()
  const held=A.filter(x=>x.st==="held"&&x.d.startsWith(y)).length,ch=cpcChair(),M=cpcCom();
  const yrs=[...new Set(L.map(x=>x.d.slice(0,4)))];
  return`<div class="head"><div><h2>CPC roster</h2><p>Monthly clinicopathological conference: one final-year PGT presents the whole case with the departments involved. Usually the last Saturday of the month, ${esc(cpcTime(C.time))}, ${esc(C.venue)}.</p></div>
- <div class="actions">${can?`<button class="btn primary" data-act="cpc-plan">Plan the roster</button><button class="btn" data-act="cpc-add">Add a CPC</button>`:""}${can?`<button class="btn" data-act="cpc-send">Send the roster on WhatsApp</button>`:""}<button class="btn" data-act="cpc-print">Print</button>${xbtn("cpc")}${can?`<button class="btn" data-act="cpc-set">Committee and settings</button>`:""}</div></div>
+ <div class="actions">${can?`<button class="btn primary" data-act="cpc-add">Add a CPC</button>`:""}${can?`<button class="btn" data-act="cpc-send">Send the roster on WhatsApp</button>`:""}<button class="btn" data-act="cpc-print">Print</button>${xbtn("cpc")}${can?`<button class="btn" data-act="cpc-set">Committee and settings</button>`:""}</div></div>
  <div class="kpis small"><a class="kpi" href="${nx?"#cpcm-"+nx.id:"#cpc"}" id="cpc-next"><span class="n">${nx?fd(nx.d):"—"}</span><span class="l">Next CPC</span>${nx?`<span class="sub">${esc(cpcName(cpcPgt(nx)))}</span>`:""}</a>
   <div class="kpi"><span class="n" id="cpc-n-up">${A.filter(x=>x.d>=t&&cpcLive(x)&&x.st!=="held").length}</span><span class="l">On the roster</span></div>
   <div class="kpi"><span class="n" id="cpc-n-held">${held}</span><span class="l">Presented in ${y}</span></div>
   <div class="kpi"><span class="n" id="cpc-n-miss">${miss.length}</span><span class="l">PGTs not on the roster</span></div></div>
  ${!M.length?`<div class="flag warn" id="cpc-nocom">The CPC committee is not set yet. ${can?`<button class="btn small" data-act="cpc-set">Set the committee</button>`:""}</div>`:`<p class="subt" style="margin:0" id="cpc-com">CPC committee: ${ch?`<b>${esc(cpcMemName(ch))}</b> (chair)${M.length>1?", ":""}`:""}${M.filter(m=>m!==ch).map(m=>esc(cpcMemName(m))).join(", ")}. The moderator of each CPC is one of them.</p>`}
- ${(()=>{const n=new Set(A.filter(x=>cpcLive(x)&&x.extra&&x.d>=t).map(x=>x.d.slice(0,7))).size;return n?`<p class="subt" style="margin:0" id="cpc-extra">${n} month${n===1?" has":"s have"} more than one CPC (on another Saturday) so that every PGT presents before completion.</p>`:""})()}
+ ${(()=>{const c={};A.filter(x=>cpcLive(x)&&x.d>=t).forEach(x=>{const m=x.d.slice(0,7);c[m]=(c[m]||0)+1});const n=Object.values(c).filter(v=>v>1).length;return n?`<p class="subt" style="margin:0" id="cpc-extra">${n} month${n===1?" has":"s have"} more than one CPC (on another Saturday).</p>`:""})()}
+ ${can&&cpcAuto().length?`<div class="flag warn" id="cpc-auto">${cpcAuto().length} CPC${cpcAuto().length===1?" was":"s were"} filled in by the app's planner, not by you. <button class="btn small" data-act="cpc-clear">Remove ${cpcAuto().length===1?"it":"them"}</button></div>`:""}
  ${late.length?`<div class="flag" id="cpc-late" style="border-left:4px solid var(--bad)"><b>${late.length} PGT${late.length===1?"":"s"} cannot be given a CPC before completion</b> (too soon for three weeks' notice, or every free Saturday before then is taken): ${late.map(o=>`<a href="#pgt-${o.p.id}">${esc(cpcName(o.p))}</a> (by ${fd(o.due)})`).join(", ")}. ${can?"Use “Add a CPC” to give them a date.":""}</div>`:""}
- ${miss.length>late.length?`<details class="panel" id="cpc-miss"><summary><b>${miss.length-late.length} PGT${miss.length-late.length===1?" is":"s are"} not on the roster yet</b> <span class="subt">· ${can?"“Plan the roster” places them in their final year":"they will be placed in their final year"}</span></summary><div class="tblwrap"><table><thead><tr><th>PGT</th><th>Department</th><th>Final year from</th><th>Present by</th></tr></thead><tbody>
-  ${miss.filter(o=>!o.late).map(o=>`<tr><td><a href="#pgt-${o.p.id}">${esc(cpcName(o.p))}</a></td><td>${esc(o.p.spec||"")}</td><td>${fd(o.from)}</td><td>${fd(o.due)}</td></tr>`).join("")}</tbody></table></div></details>`:""}
+ ${miss.length>late.length?`<details class="panel" id="cpc-miss"><summary><b>${miss.length-late.length} PGT${miss.length-late.length===1?" is":"s are"} not on the roster yet</b> <span class="subt">· to present in their final year, before completion</span></summary><div class="tblwrap"><table><thead><tr><th>PGT</th><th>Department</th><th>Final year from</th><th>Present by</th>${can?"<th></th>":""}</tr></thead><tbody>
+  ${miss.filter(o=>!o.late).map(o=>`<tr><td><a href="#pgt-${o.p.id}">${esc(cpcName(o.p))}</a></td><td>${esc(o.p.spec||"")}</td><td>${fd(o.from)}</td><td>${fd(o.due)}</td>${can?`<td class="actions"><button class="btn small" data-act="cpc-addp" data-pid="${o.p.id}">Add</button></td>`:""}</tr>`).join("")}</tbody></table></div></details>`:""}
  <div class="panel flush"><div class="head" style="padding:14px 16px 0;flex-wrap:wrap;gap:8px"><h3 style="margin:0">Roster</h3><div class="chips">${[["up","Coming up"],["past","Past"],["all","All"]].map(([k,l])=>`<button class="chip" data-cpcf="${k}" aria-pressed="${F===k}">${l}</button>`).join("")}</div></div>
  <div class="tblwrap"><table id="cpc-tbl"><thead><tr><th>Date</th><th>PGT presenting</th><th>Mentor</th><th>Lead department</th><th>Moderator</th><th>Case</th><th>Stage</th></tr></thead><tbody>
- ${L.length?yrs.map(yr=>`${yrs.length>1?`<tr class="fb-sec"><td colspan="7"><b>${yr}</b></td></tr>`:""}${L.filter(x=>x.d.startsWith(yr)).map(x=>cpcRowHtml(x,can)).join("")}`).join(""):`<tr><td colspan="7" class="subt">${F==="up"?(can?"Nothing on the roster yet. Press “Plan the roster”.":"Nothing on the roster yet."):"None."}</td></tr>`}</tbody></table></div></div>`}
+ ${L.length?yrs.map(yr=>`${yrs.length>1?`<tr class="fb-sec"><td colspan="7"><b>${yr}</b></td></tr>`:""}${L.filter(x=>x.d.startsWith(yr)).map(x=>cpcRowHtml(x,can)).join("")}`).join(""):`<tr><td colspan="7" class="subt">${F==="up"?(can?"Nothing on the roster yet. Press “Add a CPC” to make it.":"Nothing on the roster yet."):"None."}</td></tr>`}</tbody></table></div></div>`}
 EXPORTS.cpc=()=>({file:`CPC roster ${iso(TODAY)}`,sheets:[sheetFrom("Roster",cpcAll().slice().sort((a,b)=>a.d<b.d?-1:1).map(x=>{const p=cpcPgt(x),f=cpcMentor(x),m=cpcMem(x.mod);
  return{"Date":x.d,"Day":P(x.d).toLocaleDateString("en-GB",{weekday:"long"}),"PGT":p?cpcName(p):"","Department":p?p.spec||"":"","Programme":p?p.program||"":"","Completion":p?cpcComp(p)||"":"","Mentor":f?facName(f):"","Lead department":x.lead||"","Moderator":m?cpcMemName(m):"","Case":x.case&&x.case.title||"","Stage":cpcSt(x)[0],"Extra CPC":x.extra?"Yes":""}}))]});
 function cpcPrint(){const t=iso(TODAY),L=cpcAll().filter(x=>cpcLive(x)&&(x.d>=t||x.st==="held")).sort((a,b)=>a.d<b.d?-1:1),C=cpcCfg(),ch=cpcChair(),w=window.open("","_blank");if(!w)return toast("Allow pop-ups to print");
@@ -12998,7 +12979,7 @@ function vCpcm(){const x=cpcGet(route.id);if(!x)return`<div class="panel empty">
   <p class="subt" style="margin:0">${x.inv?`Last sent ${fdt(x.inv.at)} (${esc(x.inv.kind||"invitation")}) to ${x.inv.n} ${x.inv.n===1?"person":"people"}.`:x.st==="approved"?"Not sent yet. Send them about a week before.":"Send them once the case is approved."} Messages go one by one from the WhatsApp page.</p></div>
  <div class="panel" id="cpc-chk" style="display:grid;gap:8px"><h3 style="margin:0">Preparation (SOP timeline)</h3><ul class="cpc-chk">${chk}</ul></div>
  ${can?`<div class="panel" id="cpc-end" style="display:grid;gap:8px"><h3 style="margin:0">On the day</h3>${x.st==="held"?`<p style="margin:0">Presented on ${fd(x.held&&x.held.on||x.d)}${x.held&&x.held.note?`: ${esc(x.held.note)}`:""}. It shows on the PGT's profile.</p><p style="margin:0"><button class="btn small" data-act="cpc-unheld" data-id="${x.id}">Not presented after all</button></p>`
-  :x.st==="off"?`<p style="margin:0">Not held${x.off&&x.off.why?`: ${esc(x.off.why)}`:""}. ${p&&!cpcHas(p.id)?"The PGT can be planned again.":""}</p><p style="margin:0"><button class="btn small" data-act="cpc-reopen" data-id="${x.id}">Put it back on the roster</button></p>`
+  :x.st==="off"?`<p style="margin:0">Not held${x.off&&x.off.why?`: ${esc(x.off.why)}`:""}. ${p&&!cpcHas(p.id)?"The PGT can be given another date.":""}</p><p style="margin:0"><button class="btn small" data-act="cpc-reopen" data-id="${x.id}">Put it back on the roster</button></p>`
   :`<p class="subt" style="margin:0">${x.d>t?`In ${cpcDays(x.d)} day${cpcDays(x.d)===1?"":"s"}.`:"The date has passed."} Mark it once it is held.</p><p style="margin:0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn small ${x.d<=t?"primary":""}" data-act="cpc-held" data-id="${x.id}">Mark as presented</button><button class="btn small" data-act="cpc-off" data-id="${x.id}">Not held</button>${x.st==="rostered"&&!x.case?`<button class="btn small" data-act="cpc-del" data-id="${x.id}">Remove from the roster</button>`:""}</p>`}</div>`:""}
  <div class="panel flush"><h3>History</h3><ul class="cm">${(x.log||[]).map(l=>`<li><span class="subt">${fdt(l.at)} · ${esc(l.by||"")}</span> ${esc(l.what)}</li>`).join("")||'<li class="subt">Nothing yet.</li>'}</ul></div>`}
 
@@ -13015,7 +12996,7 @@ function sheetCpcEdit(x){const isNew=!x,C=cpcCom(),D0=x?x.d:(()=>{const used=new
  <label class="f">Mentor <span class="h">the PGT's supervisor unless you choose someone else</span><select name="fid" id="cpc-fid">${cpcFacOpts(x.fid)}</select></label>
  <label class="f">Lead department<select name="lead" id="cpc-lead">${opt(["",...new Set([...(typeof specNames==="function"?specNames():[]),...CPC_DEPTS,...(x.lead?[x.lead]:[])])],x.lead||"")}</select></label>
  <label class="f">Moderator <span class="h">from the CPC committee</span><select name="mod">${opt([["","Not named yet"],...C.map(m=>[m.id,cpcMemName(m)+(m.chair?" (chair)":"")])],x.mod||"")}</select></label>
- <p class="subt" style="margin:0">A CPC you add or change here stays as it is when the roster is planned again.</p>`,()=>{
+ `,()=>{
   const er=s=>{document.getElementById("sheeterr").textContent=s;return false},d=fv("d"),pid=fv("pid");
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return er("Choose the date.");if(!pid)return er("Choose the PGT presenting.");
   const p=DB.pgts.find(z=>z.id===pid),dup=cpcAll().find(y=>y.pid===pid&&cpcLive(y)&&y!==cpcGet(x.id));if(dup)return er(`${cpcName(p)} is already on the roster (${fd(dup.d)}). Change that one instead.`);
@@ -13056,7 +13037,7 @@ function sheetCpcRev(x,ok){const C=cpcCom(),pend=x.case&&x.case.pend==="Yes";
 function sheetCpcHeld(x){openSheet("Mark as presented",`<p style="margin:0">${esc(cpcName(cpcPgt(x)))} presented the CPC.</p><label class="f">Held on<input type="date" name="on" value="${esc(x.d<=iso(TODAY)?x.d:iso(TODAY))}"></label><label class="f">Note <span class="h">optional</span><input name="note"></label>`,()=>{
   x.held={on:fv("on")||x.d,note:fv("note"),by:ME,at:new Date().toISOString()};x.st="held";x.chk=x.chk||{};cpcLog(x,`Presented on ${fd(x.held.on)}`);toast("Marked as presented")},"Mark as presented")}
 function sheetCpcOff(x){openSheet("Not held",`<label class="f"><span class="req">Why</span><select name="why">${opt(["","Postponed","PGT not available","Case not ready","Institute holiday or event","Other"],"")}</select></label><label class="f">Note <span class="h">optional</span><input name="note"></label>
- <p class="subt" style="margin:0">The PGT goes back on the list to be planned again. To move it to another date instead, use “Change”.</p>`,()=>{if(!fv("why")){document.getElementById("sheeterr").textContent="Choose why.";return false}
+ <p class="subt" style="margin:0">The PGT goes back on the list of PGTs not on the roster. To move it to another date instead, use “Change”.</p>`,()=>{if(!fv("why")){document.getElementById("sheeterr").textContent="Choose why.";return false}
   x.off={why:[fv("why"),fv("note")].filter(Boolean).join(": "),on:iso(TODAY),by:ME,from:x.st};x.st="off";cpcLog(x,`Not held: ${x.off.why}`);toast("Saved")},"Save")}
 /* committee and settings */
 const cpcMemRow=m=>{const id=m.id||uid("CM"),other=!m.fid&&!!m.name;return`<div class="cpc-mrow" data-mid="${id}"><label class="check2" style="white-space:nowrap"><input type="radio" name="chair" value="${id}" ${m.chair?"checked":""}> Chair</label>
@@ -13139,8 +13120,8 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-cpcf],[dat
  if(a==="cpc-set")return sheetCpcSet();
  if(a==="cpc-add")return sheetCpcEdit(null);
  if(a==="cpc-send")return cpcSendRoster();
- if(a==="cpc-plan"){if(!verified().length)return toast("No PGTs yet");const r=cpcPlan();log(`CPC roster planned: ${r.n} placed${r.extra?`, ${r.extra} extra`:""}${r.miss.length?`, ${r.miss.length} could not be placed`:""}`,"cpc");persist();render();
-  return toast(`${r.n} PGT${r.n===1?"":"s"} placed${r.extra?` (${r.extra} extra CPC${r.extra===1?"":"s"})`:""}${r.miss.length?`. ${r.miss.length} could not be placed before completion: add a CPC for them`:""}`)}
+ if(a==="cpc-addp"){sheetCpcEdit(null);const p=document.getElementById("cpc-pid");if(p){p.value=t.dataset.pid;p.dispatchEvent(new Event("change",{bubbles:true}))}return}
+ if(a==="cpc-clear"){const L=cpcAuto();if(!L.length)return;if(!RM_ARM(t,"Tap again to remove "+L.length))return;DB.cpc=cpcAll().filter(x=>!L.includes(x));log(`CPC roster: ${L.length} planned by the app removed`,"cpc");persist();render();return toast(`${L.length} removed`)}
  const x=cpcGet(t.dataset.id);if(!x)return;
  if(a==="cpc-edit")return sheetCpcEdit(x);if(a==="cpc-case")return sheetCpcCase(x);if(a==="cpc-ask")return cpcAsk(x);
  if(a==="cpc-rev")return sheetCpcRev(x,t.dataset.ok==="1");if(a==="cpc-inv")return sheetCpcInv(x);if(a==="cpc-card")return cpcCard(x);
