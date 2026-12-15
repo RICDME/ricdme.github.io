@@ -7695,7 +7695,7 @@ setInterval(dayCheck,60000);document.addEventListener("visibilitychange",()=>{if
 {const _c=closeSheet;closeSheet=function(){_c();if(UI.dayStale){UI.dayStale=0;setTimeout(render,0)}}}
 
 /* 3 · new version available */
-const APP_BUILD="9c67189d82a3";
+const APP_BUILD="9297f08b82bb";
 let VER={seen:0,shown:0};
 function verCheck(force){if(typeof LIVE==="undefined"||!LIVE||APP_BUILD.indexOf("_")===0||VER.shown)return;const t=Date.now();if(!force&&t-VER.seen<10*60000)return;VER.seen=t;
  fetch("index.html?vc="+t,{cache:"no-store"}).then(r=>r.ok?r.text():"").then(h=>{const m=h.match(/const APP_BUILD="([0-9a-f]{8,})"/);if(m&&m[1]!==APP_BUILD)verNew()}).catch(()=>{})}
@@ -13182,14 +13182,13 @@ if(!document.getElementById("p106-css"))document.head.insertAdjacentHTML("before
 /* =====================================================================
    P107 · WORKSHOP PROPOSAL FOR THE EXECUTIVE DIRECTOR
    A printable A4 copy (PDF) of a workshop's proposal, to show the Executive
-   Director before each workshop: RIC and DME&T letterhead, an optional
-   covering note, the key facts, every section of the proposal form (the
-   final version affirmed by the DME&T office, or as proposed), tables for
-   the faculty, the programme schedule and the items to procure, and
-   signature boxes (proposed by, course director, Director DME&T, Executive
-   Director). "Print proposal" on the workshop page and the proposal page
-   (data-act "wsp-open"); download (wsp-dl) or print (wsp-print).
-   The covering note last used is kept on the workshop (w.wspNote). No SQL.
+   Director before each workshop: RIC and DME&T letterhead, the key facts,
+   every section of the proposal form (the final version affirmed by the
+   DME&T office, or as proposed), tables for the faculty, the programme
+   schedule and the items to procure. No covering note and no signature
+   boxes (the Director's choice). "Print proposal" on the workshop page and
+   the proposal page (data-act "wsp-open"); download (wsp-dl) or print
+   (wsp-print). No SQL.
    ===================================================================== */
 const WSP_BR=[109,31,43],WSP_GOLD=[176,141,87],WSP_INK=[28,28,28],WSP_GR=[105,105,105],WSP_SOFT=[248,244,238],WSP_LINE=[205,198,190];
 const wspNoOther=v=>String(v??"").replace(/^Other:\s*/,"");
@@ -13197,7 +13196,6 @@ const wspLongD=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||""))?P(v).toLocaleDateStr
 function wspVals(w,ver){const p=w&&w.proposal;if(!p)return null;return ver==="sub"?(p.submitted&&p.submitted.values)||{}:p.final||(p.submitted&&p.submitted.values)||{}}
 function wspText(q,v){if(qEmpty(v))return"";if(q.type==="date")return wspLongD(v);if(Array.isArray(v))return v.map(wspNoOther).join(", ");
  if(q.type==="num")return String(v);return wspNoOther(v)}
-function wspNoteDef(w,V){const d=V.date||w.date;return`The Department of ${wspNoOther(V.dept||w.dept||"")} proposes the workshop "${wspNoOther(V.title||w.title)}"${d?` on ${wspLongD(d)}`:""}${V.venue||w.venue?` in the ${wspNoOther(V.venue||w.venue)}`:""}. The proposal has been reviewed by the Department of Medical Education and Training and is submitted for your kind approval.`}
 const wspFile=w=>`Workshop proposal - ${String(w.title||"workshop").replace(/[\\/:*?"<>|·]+/g," ").replace(/\s+/g," ").trim()}${w.date?" - "+w.date:""}.pdf`;
 
 /* ---------- the document ---------- */
@@ -13240,11 +13238,6 @@ function wspDraw(w,o){o=o||{};const{jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",f
  T(`Date: ${new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}`,W-M,y,{s:8.4,c:WSP_GR,a:"right"});y+=4;
  const TL=wrap(title,CW-60,11.5,1),bh=TL.length*5+5.5;d.setFillColor(...WSP_BR);d.rect(M,y,CW,bh,"F");T(TL,M+4,y+6,{b:1,s:11.5,c:[255,255,255]});
  const st=w.stage>=3?"Approved by the DME&T office":w.stage===2?"Under review by the DME&T office":"Not yet reviewed";T(st,W-M-4,y+6,{s:8.4,c:[255,255,255],a:"right"});y+=bh+7;
- /* covering note */
- if(o.note){const N=wrap(o.note,CW,10);need(N.length*4.8+24);
-  T("To",M,y,{b:1,s:9.5});T("The Executive Director, Rawalpindi Institute of Cardiology",M+18,y,{s:9.5});y+=5;
-  T("Subject",M,y,{b:1,s:9.5});const S=wrap(`Approval of the workshop "${title}"`,CW-18,9.5,1);T(S,M+18,y,{b:1,s:9.5});y+=S.length*4.3+3;
-  d.setFont("helvetica","normal");d.setFontSize(10);d.setTextColor(...WSP_INK);d.text(N,M,y,{maxWidth:CW,lineHeightFactor:1.25});y+=N.length*4.6+5}
  /* key facts */
  const qOf=k=>qs.find(q=>q.k===k),kf=[["Date",V.date?wspLongD(V.date).replace(/^(\w+), /,"$1\n"):"—"],["Venue",wspNoOther(V.venue)||"—"],["Seats",qEmpty(V.seats)?"—":String(V.seats)+(qEmpty(V.ricSeats)?"":`\n${V.ricSeats} for RIC`)],["Fee",wspNoOther(V.fee)||"—"]];
  {const cw=CW/4,lines=kf.map(([,v])=>String(v).split("\n").flatMap(s=>wrap(s,cw-6,10,1))),h=Math.max(...lines.map(l=>l.length))*4.4+10;need(h+4);
@@ -13266,20 +13259,6 @@ function wspDraw(w,o){o=o||{};const{jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",f
     need(L[0].length*4.3+4);T(wrap(q.t,LW-3,8.8,1),M,y,{b:1,s:8.8,c:WSP_GR});L.forEach(l=>{need(l.length*4.3+1);T(l,M+LW,y,{s:9.5});y+=l.length*4.3+.8});
     d.setDrawColor(...WSP_LINE);d.setLineWidth(.15);d.line(M,y-1.2,W-M,y-1.2);y+=2.6;return}
    field(q.t,qEmpty(v)?"—":PB_KINDS.has(q.type)?qText(q,v):wspText(q,v))})});
- /* approval and signatures */
- if(o.sign!==false){const bh2=30,bh3=41,need2=12+bh2+bh3+4+18;if(y+need2>BOT)newPage();sec("Approval");
-  const bw=(CW-4)/2,box=(i,j,t1,t2,ch)=>{const x=M+j*(bw+4),yy=y+i*(bh2+4),bh=i?bh3:bh2;d.setDrawColor(...WSP_LINE);d.setLineWidth(.3);d.rect(x,yy,bw,bh);d.setFillColor(...WSP_SOFT);d.rect(x,yy,bw,7,"F");
-   T(t1,x+3,yy+4.8,{b:1,s:8.8,c:WSP_BR});if(t2)T(wrap(t2,bw-6,8.4)[0],x+3,yy+11,{s:8.4,c:WSP_GR});
-   (ch||[]).forEach((c,k)=>{const cy=yy+14.5+k*5;d.setDrawColor(70);d.setLineWidth(.25);d.rect(x+3,cy,3,3);T(c,x+7.5,cy+2.6,{s:8.4})});
-   d.setDrawColor(120);d.setLineWidth(.25);d.line(x+3,yy+bh-8,x+bw*0.62,yy+bh-8);d.line(x+bw*0.68,yy+bh-8,x+bw-3,yy+bh-8);
-   T("Signature",x+3,yy+bh-4.4,{s:7.6,c:WSP_GR});T("Date",x+bw*0.68,yy+bh-4.4,{s:7.6,c:WSP_GR})};
-  const foc=wspNoOther(V.focal||w.focal||""),dir=wspNoOther(V.director||w.director||"");
-  box(0,0,"Proposed by (academic focal person)",[foc,wspNoOther(V.focalDesig||"")].filter(Boolean).join(", "));
-  box(0,1,"Course director",dir||" ");
-  box(1,0,"Director, Medical Education and Training","Department of Medical Education and Training",["Recommended","Not recommended"]);
-  box(1,1,"Executive Director","Rawalpindi Institute of Cardiology",["Approved","Approved with changes","Not approved"]);
-  y+=bh2+bh3+8+2;need(16);T("Remarks of the Executive Director",M,y,{b:1,s:8.8,c:WSP_GR});y+=7;
-  d.setDrawColor(150);d.setLineWidth(.2);d.line(M,y,W-M,y);y+=7;d.line(M,y,W-M,y);y+=4}
  /* footers */
  const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setDrawColor(...WSP_GOLD);d.setLineWidth(.3);d.line(M,H-12,W-M,H-12);
   T("DME&T, Rawalpindi Institute of Cardiology",M,H-8,{s:7.4,c:WSP_GR});T(`Page ${i} of ${n}`,W-M,H-8,{s:7.4,c:WSP_GR,a:"right"})}
@@ -13293,19 +13272,13 @@ async function wspPrint(w,o){const win=window.open("","_blank");const d=await ws
  wlog(w,"Proposal printed for the Executive Director");if(!isViewer())persist()}
 
 /* ---------- the sheet ---------- */
-function sheetWsp(w){if(!w.proposal)return toast("No proposal has been submitted yet");const V=wspVals(w)||{};
+function sheetWsp(w){if(!w.proposal)return toast("No proposal has been submitted yet");
  openSheet("Print proposal",`<p class="subt" style="margin:0">An A4 copy of the proposal with the RIC and DME&T letterhead, to show the Executive Director. ${w.stage<3?'<b class="d-amber">The DME&T office has not approved it yet.</b>':""}</p>
  <label class="f">Version<select name="ver" id="wsp-ver"><option value="fin">Final version (affirmed by the DME&T office)</option><option value="sub">As proposed by the focal person</option></select></label>
- <label class="check2"><input type="checkbox" name="cn" id="wsp-cn" checked> Covering note to the Executive Director</label>
- <label class="f" id="wsp-notebox">Covering note<textarea name="note" id="wsp-note" rows="5">${esc(w.wspNote||wspNoteDef(w,V))}</textarea></label>
- <label class="check2"><input type="checkbox" name="sg" id="wsp-sg" checked> Approval and signature boxes</label>
  <div class="actions" style="margin-top:4px"><button type="button" class="btn primary" data-act="wsp-dl" data-id="${w.id}">Download PDF</button><button type="button" class="btn" data-act="wsp-print" data-id="${w.id}">Print</button></div>`,
  ()=>{wspGo(w,"dl");return false},"Download PDF")}
-function wspOpts(w){const g=id=>document.getElementById(id),cn=g("wsp-cn"),note=(g("wsp-note")&&g("wsp-note").value.trim())||"";
- if(cn&&cn.checked&&note&&!isViewer()&&note!==w.wspNote&&note!==wspNoteDef(w,wspVals(w)||{}))w.wspNote=note;
- return{ver:g("wsp-ver")&&g("wsp-ver").value==="sub"?"sub":"fin",note:cn&&cn.checked?note:"",sign:!(g("wsp-sg")&&!g("wsp-sg").checked)}}
+function wspOpts(w){const g=document.getElementById("wsp-ver");return{ver:g&&g.value==="sub"?"sub":"fin"}}
 function wspGo(w,how){const o=wspOpts(w);closeSheet();return how==="print"?wspPrint(w,o):wspDownload(w,o)}
-document.addEventListener("change",e=>{if(e.target&&e.target.id==="wsp-cn"){const b=document.getElementById("wsp-notebox");if(b)b.hidden=!e.target.checked}});
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('[data-act^="wsp-"]');if(!b)return;const w=DB.workshops.find(x=>x.id===b.dataset.id);if(!w)return;
  e.preventDefault();e.stopImmediatePropagation();const a=b.dataset.act;
  if(a==="wsp-open")return sheetWsp(w);if(a==="wsp-dl")return wspGo(w,"dl");if(a==="wsp-print")return wspGo(w,"print")},true);

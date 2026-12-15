@@ -1,7 +1,7 @@
 const path=require('path'),fs=require('fs'),cp=require('child_process');const N=path.join(__dirname,'node_modules')+'/';const U='file://'+path.join(__dirname,'..','dist','ric-dme-office.html');const OUT=path.join(__dirname,'out')+'/';fs.mkdirSync(OUT,{recursive:true});
 /* Workshop proposal for the Executive Director (p107): "Print proposal" on the workshop and proposal pages; A4 PDF with the
-   letterhead, covering note, key facts, every section (final or as proposed), faculty / schedule / items tables, signature
-   boxes; print opens the PDF; viewers can download; none without a proposal. Made-up data only. */
+   letterhead, key facts, every section (final or as proposed), faculty / schedule / items tables; no covering note or
+   signature boxes; print opens the PDF; viewers can download; none without a proposal. Made-up data only. */
 const expect=(ok,what)=>{if(!ok)console.log('ERR expected:',what);else console.log('ok:',what)};
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1366,height:900},acceptDownloads:true});
@@ -20,29 +20,26 @@ const w=await d.evaluate(()=>{const w=DB.workshops.find(x=>x.proposal)||DB.works
 await nav('#ws-'+w.id);
 expect(await d.isVisible('[data-act="wsp-open"]'),'workshop page: "Print proposal" next to Proposal');
 await d.click('[data-act="wsp-open"]');await d.waitForTimeout(300);
-expect(await d.isVisible('#wsp-ver')&&await d.isVisible('#wsp-note')&&await d.isVisible('#wsp-sg'),'the sheet: version, covering note, signature boxes');
-expect(/Executive Director/.test(await d.inputValue('#wsp-note'))||/submitted for your kind approval/.test(await d.inputValue('#wsp-note')),'a covering note is written for you');
-await d.fill('#wsp-note','Made-up covering note for the Executive Director, please approve.');
+expect(await d.isVisible('#wsp-ver')&&!(await d.$('#wsp-note'))&&!(await d.$('#wsp-sg')),'the sheet: version only (no covering note or signature options)');
 let [x]=await Promise.all([d.waitForEvent('download',{timeout:30000}),d.click('.sheet [data-act="wsp-dl"]')]);
 const fn=x.suggestedFilename();await x.saveAs(OUT+'ws-proposal.pdf');
 expect(/^Workshop proposal - .+\.pdf$/.test(fn),'downloaded: '+fn);
 let t=txt(OUT+'ws-proposal.pdf');
 if(t){expect(/RAWALPINDI INSTITUTE OF CARDIOLOGY/.test(t)&&/Department of Medical Education and Training/.test(t)&&/WORKSHOP PROPOSAL/.test(t),'letterhead and title');
- expect(/The Executive Director, Rawalpindi Institute of Cardiology/.test(t)&&/Made-up covering note/.test(t),'covering note to the Executive Director');
+ expect(!/The Executive Director, Rawalpindi/.test(t)&&!/Subject/.test(t),'no covering note at the top');
  expect(/final version affirmed by the DME&T office/.test(t),'final (affirmed) version by default');
  expect(/Made-up extra question/.test(t)&&/Made-up extra answer/.test(t),'questions added to the form are printed too');
  expect(/Made-up topic 29/.test(t)&&/Facilitator/.test(t)&&/Day 2/.test(t),'programme schedule as a table, by day');
  expect(/Example faculty 2/.test(t)&&/Designation/.test(t),'faculty table');
- expect(/Executive Director/.test(t)&&/Approved with changes/.test(t)&&/Not recommended/.test(t)&&/Remarks of the Executive Director/.test(t),'approval boxes and remarks');
+ expect(!/Signature/.test(t)&&!/Approved with changes/.test(t)&&!/Remarks of the Executive Director/.test(t)&&!/APPROVAL/.test(t),'no signature boxes at the bottom');
  expect(/Page 1 of [2-9]/.test(t),'page numbers on a longer proposal')}
 else console.log('note: pdftotext not available, text checks skipped');
 cp.execFileSync('pdftoppm',['-png','-r','70',OUT+'ws-proposal.pdf',OUT+'ws-proposal']);
-expect(await d.evaluate(id=>DB.workshops.find(x=>x.id===id).wspNote,w.id)==='Made-up covering note for the Executive Director, please approve.','the covering note is kept for next time');
 expect(/downloaded for the Executive Director/.test(await d.evaluate(id=>JSON.stringify(DB.workshops.find(x=>x.id===id).log),w.id)),'the workshop history notes the download');
 // as proposed, no note, no signatures
-const s=await d.evaluate(id=>{const w=DB.workshops.find(x=>x.id===id),a=wspDraw(w,{ver:'sub',note:'',sign:false}).output(),f=wspDraw(w,{note:'x'}).output();
- return{subOk:a.includes('as proposed by the focal person'),noTo:!a.includes('The Executive Director, Rawalpindi'),noSign:!a.includes('Remarks of the Executive Director'),fin:f.includes('Remarks of the Executive Director')}},w.id);
-expect(s.subOk&&s.noTo&&s.noSign&&s.fin,'"As proposed", without the note or the signature boxes');
+const s=await d.evaluate(id=>{const w=DB.workshops.find(x=>x.id===id),a=wspDraw(w,{ver:'sub'}).output(),f=wspDraw(w,{}).output();
+ return{subOk:a.includes('as proposed by the focal person'),finOk:f.includes('final version affirmed')}},w.id);
+expect(s.subOk&&s.finOk,'"As proposed" or the final version');
 // print opens the PDF
 await nav('#ws-'+w.id);await d.evaluate(()=>{window.__wo=null;window.open=()=>{const o={close(){},location:{}};window.__wo=o;return o}});
 await d.click('[data-act="wsp-open"]');await d.waitForTimeout(200);await d.click('.sheet [data-act="wsp-print"]');await d.waitForTimeout(1500);
