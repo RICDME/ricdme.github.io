@@ -53,7 +53,20 @@ await nav('#ws-'+w.id);await d.click('[data-act="wsp-open"]');await d.waitForTim
 [x]=await Promise.all([d.waitForEvent('download',{timeout:30000}),d.click('.sheet [data-act="wsp-dl"]')]);await x.saveAs(OUT+'ws-proposal-sg.pdf');
 t=txt(OUT+'ws-proposal-sg.pdf');if(t)expect(/Dr\. Made-up ED/.test(t)&&/Executive Director/.test(t)&&!/Made-up DME/.test(t),'downloaded with the Executive Director signature only');
 await d.click('[data-act="wsp-open"]');await d.waitForTimeout(200);expect(await d.isChecked('#wsp-sg input[value="ed"]'),'the tick is remembered next time');
+expect(await d.inputValue('#wsp-sg [data-wspn="ed"]')==='Dr. Made-up ED','the Executive Director\'s name is in its box');
+// a name typed on the sheet prints and is kept for next time
+await d.fill('#wsp-sg [data-wspn="ed"]','Dr. Typed Executive Director');
+[x]=await Promise.all([d.waitForEvent('download',{timeout:30000}),d.click('.sheet [data-act="wsp-dl"]')]);await x.saveAs(OUT+'ws-proposal-ed.pdf');
+t=txt(OUT+'ws-proposal-ed.pdf');if(t)expect(/Dr\. Typed Executive Director/.test(t)&&!/Made-up ED/.test(t),'the typed Executive Director name prints');
+expect(await d.evaluate(()=>DB.settings.wspNames&&DB.settings.wspNames.ed)==='Dr. Typed Executive Director','the name is saved for every proposal');
+expect(await d.evaluate(id=>wspDraw(DB.workshops.find(x=>x.id===id),{sg:['ed']}).output().includes('Dr. Typed Executive Director'),w.id),'used without typing it again');
+await d.click('[data-act="wsp-open"]');await d.waitForTimeout(200);
+expect(await d.inputValue('#wsp-sg [data-wspn="ed"]')==='Dr. Typed Executive Director','the box shows the saved name next time');
 await d.uncheck('#wsp-sg input[value="ed"]');await d.evaluate(()=>closeSheet());
+// phone width: the name boxes fit
+await d.setViewportSize({width:390,height:800});await d.click('[data-act="wsp-open"]');await d.waitForTimeout(300);
+expect(await d.evaluate(()=>[...document.querySelectorAll('#wsp-sg [data-wspn]')].every(i=>i.getBoundingClientRect().right<=window.innerWidth+1)),'phone: name boxes fit the screen');
+await d.evaluate(()=>closeSheet());await d.setViewportSize({width:1366,height:900});
 // print opens the PDF
 await nav('#ws-'+w.id);await d.evaluate(()=>{window.__wo=null;window.open=()=>{const o={close(){},location:{}};window.__wo=o;return o}});
 await d.click('[data-act="wsp-open"]');await d.waitForTimeout(200);await d.click('.sheet [data-act="wsp-print"]');await d.waitForTimeout(1500);
