@@ -24,7 +24,7 @@ function brdAbsent(spec,D){return bioDay(D).rows.filter(r=>r.p&&r.p.spec===spec&
 const brdPcList=(spec,D)=>bioDay(D).rows.filter(r=>r.p&&r.p.spec===spec&&r.why===BRD_PC).map(r=>({pid:r.p.id,n:r.p.name,no:r.no||"",rec:bdRec(r.p.id,D)}));
 function brdState(r,nAbs){if(!r)return nAbs?["Not sent","p-done"]:["No absence","p-ric"];if(r.applied)return["Approved","p-ric"];if(r.ansAt)return["To approve","p-pend"];return[r.sentAt?"Waiting for the department":"Not sent","p-pause"]}
 /* a department still needs a review that day: absent PGTs and no approved review */
-const brdPending=(spec,D)=>{const r=brdFind(spec,D);return!(r&&r.applied)&&brdAbsent(spec,D).some(o=>!o.c)};
+const brdPending=(spec,D)=>{const r=brdFind(spec,D);return!brdOff(D)&&!(r&&r.applied)&&brdAbsent(spec,D).some(o=>!o.c)};
 function brdMake(spec,D){const r={id:uid("BR"),key:brevKey(),v:4,spec,from:D,to:D,rows:brdAbsent(spec,D).filter(o=>!o.c).map(o=>({pid:o.pid,n:o.n,no:o.no,days:[{d:D,s:"Absent",i:"",o:"",w:"",x:""}]})),
  focal:{...(brevFocal()[spec]||{})},ans:{},at:new Date().toISOString(),by:ME,log:[]};
  brevList().push(r);brevLog(r,`Daily review made for ${fd(D)} (${r.rows.length} absent)`);persist();return r}
@@ -39,15 +39,15 @@ function brdSend(L,D){const recs=[],miss=[];L.forEach(r=>{const x=brdRec(r);if(!
 
 /* ---------- the Daily review tab ---------- */
 function brdRange(){const y=brdYest(),D=UI.brD;return[D<bioAdd(y,-6)?D:bioAdd(y,-6),D>y?D:y]}
-function brdDue(){const y=brdYest(),out=[];for(let i=0;i<7;i++){const D=bioAdd(y,-i);if(D===UI.brD)continue;const n=brevSpecs().filter(s=>brdPending(s,D)).length;if(n)out.push([D,n])}return out}
-function brdReady(D){return brevSpecs().every(s=>!brdPending(s,D))}
+function brdDue(){const y=brdYest(),out=[];for(let i=0;i<7;i++){const D=bioAdd(y,-i);if(D===UI.brD||brdOff(D))continue;const n=brdSpecs().filter(s=>brdPending(s,D)).length;if(n)out.push([D,n])}return out}
+function brdReady(D){return brdSpecs().every(s=>!brdPending(s,D))}
 {const _h=brevHtml;brevHtml=function(){if(UI.brWeekly)return`<p style="margin:0" id="brd-back"><a href="#bio" data-brwk="0">← Daily review</a></p>`+_h();const D=UI.brD,can=!isViewer(),[a,b]=brdRange(),F=brevFocal(),y=brdYest();
  const bar=`<div class="panel" style="display:grid;gap:10px" id="brd"><div class="toolbar" style="flex-wrap:wrap;gap:8px"><h3 style="margin:0">Daily review</h3>
   <span class="dstep"><button class="btn small" data-brd="-1" aria-label="Day before">‹</button><b id="brd-day">${brdLong(D)}</b><button class="btn small" data-brd="1" aria-label="Next day" ${D>=y?"disabled":""}>›</button></span>${D!==y?`<button class="btn small" data-brd="0">Yesterday</button>`:""}
   ${can?`<button class="btn small" data-act="brev-focal">Focal persons</button>`:""}</div>
   <p class="subt" style="margin:0">Each morning, every department's focal person sees the PGTs who did not punch in the day before and says whether each was <b>post-call</b>. You approve the answers: post-call is not counted, the others are confirmed absent. Then the day's report can be downloaded.</p></div>`;
  if(!bioHave(a,b))return bar+`<div class="panel"><p class="subt" style="margin:0">${BIO.err?esc(BIO.err):"Loading punches…"}</p></div>`;
- return brdAll(()=>{const S=brevSpecs(),rows=S.map(s=>{const L=brdAbsent(s,D),r=brdFind(s,D);return{s,L,r,n:r?(r.rows||[]).length:L.filter(o=>!o.c).length}}),toMake=rows.filter(x=>!x.r&&x.n);
+ return brdAll(()=>{const S=brdSpecs(),rows=S.map(s=>{const L=brdAbsent(s,D),r=brdFind(s,D);return{s,L,r,n:r?(r.rows||[]).length:L.filter(o=>!o.c).length}}),toMake=rows.filter(x=>!x.r&&x.n);
   const due=brdDue(),ready=brdReady(D),wait=rows.filter(x=>brdPending(x.s,D));
   const tbl=`<div class="panel flush"><div class="toolbar" style="padding:12px 14px 0;flex-wrap:wrap;gap:8px"><h3 style="margin:0;flex:1 1 auto">Departments</h3>${can&&toMake.length?`<button class="btn small primary" data-act="brd-all">Send to ${toMake.length} department${toMake.length===1?"":"s"}</button>`:""}</div>
   <div class="tblwrap"><table id="brd-tbl"><thead><tr><th>Department</th><th>Focal person</th><th class="num">No punch</th><th>Status</th><th></th></tr></thead><tbody>
@@ -72,7 +72,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-brd],[data
  const a=t.dataset.act;if(a==="brd-print"){e.preventDefault();return brdPrint(UI.brD)}
  if(isViewer())return;e.preventDefault();
  if(a==="brd-make"){const r=brdFind(t.dataset.spec,UI.brD)||brdMake(t.dataset.spec,UI.brD);return brdSend([r],UI.brD)}
- if(a==="brd-all"){const D=UI.brD;const L=brdAll(()=>brevSpecs().filter(s=>!brdFind(s,D)&&brdAbsent(s,D).some(o=>!o.c)).map(s=>brdMake(s,D)));if(!L.length)return toast("Nothing to send");return brdSend(L,D)}
+ if(a==="brd-all"){const D=UI.brD;const L=brdAll(()=>brdSpecs().filter(s=>!brdFind(s,D)&&brdAbsent(s,D).some(o=>!o.c)).map(s=>brdMake(s,D)));if(!L.length)return toast("Nothing to send");return brdSend(L,D)}
  const r=brevGet(t.dataset.id||route.id);if(!r)return;
  if(a==="brd-apply"){const x=brdApply(r);toast(`Approved: ${x.pc} post-call, ${x.abs} absent`);return render()}
  if(a==="brd-reopen"){brdReopen(r);return render()}
@@ -141,8 +141,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest('[data-act=
 
 /* ---------- the day's report: print / PDF and Excel ---------- */
 function brdGroups(D){return brdAll(()=>mcGroups(D,D))}
-function brdPcAll(D){return brdAll(()=>brevSpecs().map(s=>({s,L:brdPcList(s,D)})).filter(x=>x.L.length))}
-function brdWho(D){return brevSpecs().map(s=>brdFind(s,D)).filter(r=>r&&r.applied).map(r=>`${r.spec}: ${r.ansBy?`answered by ${r.ansBy}, `:""}approved by ${String(r.applied.by||"").replace(/@.*/,"")} ${fdt(r.applied.at)}`)}
+function brdPcAll(D){return brdAll(()=>brdSpecs().map(s=>({s,L:brdPcList(s,D)})).filter(x=>x.L.length))}
+function brdWho(D){return brdSpecs().map(s=>brdFind(s,D)).filter(r=>r&&r.applied).map(r=>`${r.spec}: ${r.ansBy?`answered by ${r.ansBy}, `:""}approved by ${String(r.applied.by||"").replace(/@.*/,"")} ${fdt(r.applied.at)}`)}
 function brdPrint(D){if(!brdReady(D))return toast("Approve every department first");const G=brdGroups(D),PC=brdPcAll(D),w=window.open("","_blank");if(!w){toast("Allow pop-ups to print");return}
  const img=typeof DMET_EMBLEM!=="undefined"&&DMET_EMBLEM?`<img src="${DMET_EMBLEM}" alt="" style="height:54px">`:"",pcOf=s=>(PC.find(x=>x.s===s)||{L:[]}).L;
  const secs=G.map(g=>{let h=mcSec(g,D,D,true,true);const L=pcOf(g.s);if(L.length)h=h.replace(/<\/div>$/,`<p class="mc-pc" style="margin:0"><b>Post-call day off (approved) · ${L.length}:</b> ${L.map(o=>"Dr. "+esc(o.n)).join(", ")}</p></div>`);return h}).join("")
