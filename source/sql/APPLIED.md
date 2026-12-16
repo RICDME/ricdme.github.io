@@ -28,5 +28,6 @@ Never run `00_reset.sql` or `02_pilot_setup.sql` on the live database: they are 
 | 22_bio_fingerprints.sql | Fingerprint machine: which machine numbers have a fingerprint recorded (counts only; bridge 1.5); every settings file made again keeps working until one is used | Yes (Dec 2026) |
 | 23_bio_punch_key.sql | PGT attendance: the check-in / check-out key pressed with each punch, as an extra clue for duty from punches (optional) | Yes (Dec 2026) |
 | 24_ws_waitlist_expiry.sql | Workshops: a waiting list of 12 after the seats (unless "Close the form" is chosen); confirmation links end 2 days after they are sent | Yes (Dec 2026) |
+| 25_bio_machines.sql | Fingerprint attendance: a second machine (or more); each machine's last report shown in the app (bridge 1.6) | No |
 
 When you add a script, add a row here and set it to "No" until the Director confirms he has run it.

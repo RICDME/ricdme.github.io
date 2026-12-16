@@ -164,7 +164,7 @@ class ZK:
  expect(/names corrected/.test(r.stdout),'the bridge window says so');
  sql(`update dme_records set data=jsonb_set(coalesce(data,'{}'::jsonb),'{bio}',coalesce(data->'bio','{}'::jsonb)||'{"tags":{"General Cardiology":"CARD"}}'::jsonb) where coll='meta' and id='settings'`);
  if(sql("select count(*) from dme_records where coll='meta' and id='settings'")==='1'){r=await run('--once');M=JSON.parse(fs.readFileSync(mach));expect(M.users.find(u=>u[0]==='11')[1]==='Zara Newname CARD','a tag changed in the app reaches the machine')}
- const st2=JSON.parse(sql(as('bio-ed@example.org',ed)+'select dme_bio_status()'));expect(st2.keys.some(x=>x.label==='Test PC 2'&&x.info&&x.info.version==='1.5'&&x.info.pending===0&&!x.info.nameerr),'status: bridge 1.5, names up to date');
+ const st2=JSON.parse(sql(as('bio-ed@example.org',ed)+'select dme_bio_status()'));expect(st2.keys.some(x=>x.label==='Test PC 2'&&x.info&&x.info.version==='1.6'&&x.info.pending===0&&!x.info.nameerr),'status: bridge 1.6, names up to date');
  // the machine refuses one number: the others are still written, punches still sent, the app is told (bridge 1.2)
  pg('PBX4','Third Person','Cardiac Surgery','14');pg('PBX5','Fourth Person','Cardiac Surgery','15');
  M=JSON.parse(fs.readFileSync(mach));M.refuse=['14'];M.punches.push(['11',d(0)+' 08:00:00']);fs.writeFileSync(mach,JSON.stringify(M));
@@ -203,7 +203,7 @@ class ZK:
  cmd('bio-ed@example.org',ed,'info');
  r=await run('--requests');let L=JSON.parse(sql(as('bio-ed@example.org',ed)+'select dme_bio_cmd_list()'));
  expect(L.list.filter(x=>['check','info'].includes(x.kind)).every(x=>x.status==='done')&&L.info&&L.info.result.users>=4&&L.info.result.firmware==='Ver 6.60 TEST'&&L.info.result.rec_cap===100000,'check and machine information done; the information is in the app');
- expect(L.asks.some(x=>x.ver==='1.5'),'the app sees that the office computer asks for requests (bridge 1.4)');
+ expect(L.asks.some(x=>x.ver==='1.6'),'the app sees that the office computer asks for requests (bridge 1.4)');
  // admin rights: give, and never take away the only admin
  cmd('bio-admin@example.org',admin,'admin',{no:'11',on:true});r=await run('--requests');M=JSON.parse(fs.readFileSync(mach));
  expect(M.users.find(u=>u[0]==='11')[3]===14&&M.users.find(u=>u[0]==='11')[1].startsWith('Zara'),'admin rights given; name kept');
