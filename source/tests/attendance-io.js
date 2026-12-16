@@ -46,7 +46,7 @@ await d.click('[data-biomf="late"]');await d.waitForTimeout(400);const mt=await 
 expect(mt.includes(S.c.name)&&!mt.includes(S.a.name),'Month: "Late at least once"');
 await d.click('[data-biomf="all"]');await d.waitForTimeout(200);
 // review page
-await d.evaluate(()=>{UI.bioView='week';UI.brW=bioAdd(brevMon(iso(TODAY)),-7);location.hash='#bio';render()});await d.waitForTimeout(600);
+await d.evaluate(()=>{UI.bioView='week';UI.brWeekly=true;UI.brW=bioAdd(brevMon(iso(TODAY)),-7);location.hash='#bio';render()});await d.waitForTimeout(600);
 await d.click('[data-act="brev-make"][data-spec="'+S.spec+'"]');await d.waitForTimeout(800);
 const W=await d.textContent('#brev-week').catch(()=>'');
 expect(/The whole week/.test(W)&&W.includes('07:55–14:05')&&W.includes('08:00–13:00'),'review page: the whole week with in and out of every PGT');
