@@ -7695,7 +7695,7 @@ setInterval(dayCheck,60000);document.addEventListener("visibilitychange",()=>{if
 {const _c=closeSheet;closeSheet=function(){_c();if(UI.dayStale){UI.dayStale=0;setTimeout(render,0)}}}
 
 /* 3 · new version available */
-const APP_BUILD="9e4772817893";
+const APP_BUILD="7ebb9b8ea1b2";
 let VER={seen:0,shown:0};
 function verCheck(force){if(typeof LIVE==="undefined"||!LIVE||APP_BUILD.indexOf("_")===0||VER.shown)return;const t=Date.now();if(!force&&t-VER.seen<10*60000)return;VER.seen=t;
  fetch("index.html?vc="+t,{cache:"no-store"}).then(r=>r.ok?r.text():"").then(h=>{const m=h.match(/const APP_BUILD="([0-9a-f]{8,})"/);if(m&&m[1]!==APP_BUILD)verNew()}).catch(()=>{})}
@@ -13185,8 +13185,9 @@ if(!document.getElementById("p106-css"))document.head.insertAdjacentHTML("before
    Director before each workshop: RIC and DME&T letterhead, the key facts,
    every section of the proposal form (the final version affirmed by the
    DME&T office, or as proposed), tables for the faculty, the programme
-   schedule and the items to procure. No covering note and no signature
-   boxes (the Director's choice). "Print proposal" on the workshop page and
+   schedule and the items to procure. No covering note. Signatures at the
+   bottom only when ticked on the sheet (Course Director, Director ME&T,
+   Executive Director; o.sg, remembered on the device in "dme-wsp-sg"). "Print proposal" on the workshop page and
    the proposal page (data-act "wsp-open"); download (wsp-dl) or print
    (wsp-print). No SQL.
    ===================================================================== */
@@ -13197,6 +13198,13 @@ function wspVals(w,ver){const p=w&&w.proposal;if(!p)return null;return ver==="su
 function wspText(q,v){if(qEmpty(v))return"";if(q.type==="date")return wspLongD(v);if(Array.isArray(v))return v.map(wspNoOther).join(", ");
  if(q.type==="num")return String(v);return wspNoOther(v)}
 const wspFile=w=>`Workshop proposal - ${String(w.title||"workshop").replace(/[\\/:*?"<>|·]+/g," ").replace(/\s+/g," ").trim()}${w.date?" - "+w.date:""}.pdf`;
+
+/* ---------- signatories (the Director chooses which, when printing) ---------- */
+const WSP_SG=[{k:"cd",t:"Course Director"},{k:"dme",t:"Director Medical Education and Training",re:/director medical education/i},{k:"ed",t:"Executive Director",re:/^executive director/i}];
+function wspSgSaved(){try{const a=JSON.parse(localStorage.getItem("dme-wsp-sg")||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
+function wspSigs(w,ks){ks=ks||[];const C=(DB.certCfg&&DB.certCfg.sigs)||[];
+ return WSP_SG.filter(g=>ks.includes(g.k)).map(g=>{let n="";if(g.k==="cd")n=wspNoOther((wspVals(w)||{}).director||w.director||w.focal||"");
+  else{const c=C.find(x=>x&&g.re.test(x.t||""));if(c&&c.n&&!/^name$/i.test(c.n.trim()))n=c.n}return{k:g.k,t:g.t,n}})}
 
 /* ---------- the document ---------- */
 function wspDraw(w,o){o=o||{};const{jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",format:"a4"}),W=210,H=297,M=16,CW=W-2*M,BOT=H-18;
@@ -13232,7 +13240,7 @@ function wspDraw(w,o){o=o||{};const{jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",f
  head();
  /* title block */
  T("WORKSHOP PROPOSAL",W/2,y,{f:"times",b:1,s:17,a:"center",cs:2});y+=5.6;
- T(`Form RIC/ME&T/F-06 · ${o.ver==="sub"?"as proposed by the focal person":"final version affirmed by the DME&T office"}`,W/2,y,{s:8.6,c:WSP_GR,a:"center"});y+=7;
+ T(`Form RIC/ME&T/F-06${o.ver==="sub"?" · as proposed by the focal person":""}`,W/2,y,{s:8.6,c:WSP_GR,a:"center"});y+=7;
  const sub=w.proposal&&w.proposal.submitted;
  T(sub?`Submitted by ${wspNoOther(sub.by||"")} on ${fd(dDay(sub.at))}${w.proposal.versions>1?` (version ${w.proposal.versions})`:""}`:"",M,y,{s:8.4,c:WSP_GR});
  T(`Date: ${new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}`,W-M,y,{s:8.4,c:WSP_GR,a:"right"});y+=4;
@@ -13259,6 +13267,11 @@ function wspDraw(w,o){o=o||{};const{jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",f
     need(L[0].length*4.3+4);T(wrap(q.t,LW-3,8.8,1),M,y,{b:1,s:8.8,c:WSP_GR});L.forEach(l=>{need(l.length*4.3+1);T(l,M+LW,y,{s:9.5});y+=l.length*4.3+.8});
     d.setDrawColor(...WSP_LINE);d.setLineWidth(.15);d.line(M,y-1.2,W-M,y-1.2);y+=2.6;return}
    field(q.t,qEmpty(v)?"—":PB_KINDS.has(q.type)?qText(q,v):wspText(q,v))})});
+ /* signatories, only those ticked (none by default) */
+ const S=wspSigs(w,o.sg);if(S.length){need(44);y+=16;const cw=CW/S.length;
+  S.forEach((g,i)=>{const cx=M+i*cw+cw/2,lw=Math.min(cw-10,58);d.setDrawColor(...WSP_INK);d.setLineWidth(.3);d.line(cx-lw/2,y,cx+lw/2,y);
+   let yy=y+4.6;if(g.n){T(wrap(g.n,cw-6,9,1),cx,yy,{b:1,s:9,a:"center"});yy+=wrap(g.n,cw-6,9,1).length*4}
+   T(wrap(g.t,cw-6,8.4),cx,yy,{s:8.4,c:WSP_GR,a:"center"});yy+=wrap(g.t,cw-6,8.4).length*3.8;T("Date: ____________",cx,yy+1.5,{s:8.2,c:WSP_GR,a:"center"})});y+=24}
  /* footers */
  const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setDrawColor(...WSP_GOLD);d.setLineWidth(.3);d.line(M,H-12,W-M,H-12);
   T("DME&T, Rawalpindi Institute of Cardiology",M,H-8,{s:7.4,c:WSP_GR});T(`Page ${i} of ${n}`,W-M,H-8,{s:7.4,c:WSP_GR,a:"right"})}
@@ -13274,10 +13287,14 @@ async function wspPrint(w,o){const win=window.open("","_blank");const d=await ws
 /* ---------- the sheet ---------- */
 function sheetWsp(w){if(!w.proposal)return toast("No proposal has been submitted yet");
  openSheet("Print proposal",`<p class="subt" style="margin:0">An A4 copy of the proposal with the RIC and DME&T letterhead, to show the Executive Director. ${w.stage<3?'<b class="d-amber">The DME&T office has not approved it yet.</b>':""}</p>
- <label class="f">Version<select name="ver" id="wsp-ver"><option value="fin">Final version (affirmed by the DME&T office)</option><option value="sub">As proposed by the focal person</option></select></label>
+ <label class="f">Version<select name="ver" id="wsp-ver"><option value="fin">Final version</option><option value="sub">As proposed by the focal person</option></select></label>
+ <fieldset class="f" id="wsp-sg" style="border:0;padding:0;margin:0"><legend style="font-weight:600;font-size:13px;margin-bottom:4px">Signatures at the bottom</legend>
+ ${WSP_SG.map(g=>`<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" name="sg" value="${g.k}"${wspSgSaved().includes(g.k)?" checked":""}> ${esc(g.t)}${wspSigs(w,[g.k])[0].n?` <span class="subt">(${esc(wspSigs(w,[g.k])[0].n)})</span>`:""}</label>`).join("")}
+ <p class="subt" style="margin:2px 0 0">Tick the ones to add. None ticked: no signatures.</p></fieldset>
  <div class="actions" style="margin-top:4px"><button type="button" class="btn primary" data-act="wsp-dl" data-id="${w.id}">Download PDF</button><button type="button" class="btn" data-act="wsp-print" data-id="${w.id}">Print</button></div>`,
  ()=>{wspGo(w,"dl");return false},"Download PDF")}
-function wspOpts(w){const g=document.getElementById("wsp-ver");return{ver:g&&g.value==="sub"?"sub":"fin"}}
+function wspOpts(w){const g=document.getElementById("wsp-ver"),sg=[...document.querySelectorAll('#wsp-sg input[name="sg"]:checked')].map(i=>i.value);
+ try{localStorage.setItem("dme-wsp-sg",JSON.stringify(sg))}catch(e){}return{ver:g&&g.value==="sub"?"sub":"fin",sg}}
 function wspGo(w,how){const o=wspOpts(w);closeSheet();return how==="print"?wspPrint(w,o):wspDownload(w,o)}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('[data-act^="wsp-"]');if(!b)return;const w=DB.workshops.find(x=>x.id===b.dataset.id);if(!w)return;
  e.preventDefault();e.stopImmediatePropagation();const a=b.dataset.act;

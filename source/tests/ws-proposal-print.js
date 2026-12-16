@@ -20,14 +20,16 @@ const w=await d.evaluate(()=>{const w=DB.workshops.find(x=>x.proposal)||DB.works
 await nav('#ws-'+w.id);
 expect(await d.isVisible('[data-act="wsp-open"]'),'workshop page: "Print proposal" next to Proposal');
 await d.click('[data-act="wsp-open"]');await d.waitForTimeout(300);
-expect(await d.isVisible('#wsp-ver')&&!(await d.$('#wsp-note'))&&!(await d.$('#wsp-sg')),'the sheet: version only (no covering note or signature options)');
+expect(await d.isVisible('#wsp-ver')&&!(await d.$('#wsp-note'))&&(await d.$$('#wsp-sg input[name="sg"]')).length===3,'the sheet: version and three signature tick boxes');
+expect((await d.$$('#wsp-sg input[name="sg"]:checked')).length===0,'no signature ticked by default');
+expect(!/affirmed/i.test(await d.textContent('#wsp-ver')),'version list: no "affirmed"');
 let [x]=await Promise.all([d.waitForEvent('download',{timeout:30000}),d.click('.sheet [data-act="wsp-dl"]')]);
 const fn=x.suggestedFilename();await x.saveAs(OUT+'ws-proposal.pdf');
 expect(/^Workshop proposal - .+\.pdf$/.test(fn),'downloaded: '+fn);
 let t=txt(OUT+'ws-proposal.pdf');
 if(t){expect(/RAWALPINDI INSTITUTE OF CARDIOLOGY/.test(t)&&/Department of Medical Education and Training/.test(t)&&/WORKSHOP PROPOSAL/.test(t),'letterhead and title');
  expect(!/The Executive Director, Rawalpindi/.test(t)&&!/Subject/.test(t),'no covering note at the top');
- expect(/final version affirmed by the DME&T office/.test(t),'final (affirmed) version by default');
+ expect(!/affirmed/i.test(t)&&/Form RIC\/ME&T\/F-06/.test(t),'no "final version affirmed" line');
  expect(/Made-up extra question/.test(t)&&/Made-up extra answer/.test(t),'questions added to the form are printed too');
  expect(/Made-up topic 29/.test(t)&&/Facilitator/.test(t)&&/Day 2/.test(t),'programme schedule as a table, by day');
  expect(/Example faculty 2/.test(t)&&/Designation/.test(t),'faculty table');
@@ -38,8 +40,20 @@ cp.execFileSync('pdftoppm',['-png','-r','70',OUT+'ws-proposal.pdf',OUT+'ws-propo
 expect(/downloaded for the Executive Director/.test(await d.evaluate(id=>JSON.stringify(DB.workshops.find(x=>x.id===id).log),w.id)),'the workshop history notes the download');
 // as proposed, no note, no signatures
 const s=await d.evaluate(id=>{const w=DB.workshops.find(x=>x.id===id),a=wspDraw(w,{ver:'sub'}).output(),f=wspDraw(w,{}).output();
- return{subOk:a.includes('as proposed by the focal person'),finOk:f.includes('final version affirmed')}},w.id);
+ return{subOk:a.includes('as proposed by the focal person'),finOk:!f.includes('affirmed')&&!f.includes('as proposed by the focal person')}},w.id);
 expect(s.subOk&&s.finOk,'"As proposed" or the final version');
+// signatures: only the ones ticked
+const sg=await d.evaluate(id=>{const w=DB.workshops.find(x=>x.id===id);w.proposal.final.director="Dr. Made-up Course Director";DB.certCfg={sigs:[{n:"Dr. Made-up ED",t:"Executive Director",on:true},{n:"Dr. Made-up DME",t:"Director Medical Education and Training",on:true}]};
+ const all=wspDraw(w,{sg:["cd","dme","ed"]}).output(),one=wspDraw(w,{sg:["ed"]}).output(),none=wspDraw(w,{}).output();
+ return{all:['Course Director','Director Medical Education and Training','Executive Director','Dr. Made-up Course Director','Dr. Made-up ED','Dr. Made-up DME'].every(k=>all.includes(k)),
+  one:one.includes('Dr. Made-up ED')&&!one.includes('Dr. Made-up DME')&&one.split('Date: ____').length===2,none:!none.includes('Dr. Made-up ED')&&!none.includes('Date: ____')}},w.id);
+expect(sg.all,'all three signatories with names when ticked');expect(sg.one,'only the ticked signatory');expect(sg.none,'none ticked: no signatures');
+// the sheet remembers the choice and passes it on
+await nav('#ws-'+w.id);await d.click('[data-act="wsp-open"]');await d.waitForTimeout(200);await d.check('#wsp-sg input[value="ed"]');
+[x]=await Promise.all([d.waitForEvent('download',{timeout:30000}),d.click('.sheet [data-act="wsp-dl"]')]);await x.saveAs(OUT+'ws-proposal-sg.pdf');
+t=txt(OUT+'ws-proposal-sg.pdf');if(t)expect(/Dr\. Made-up ED/.test(t)&&/Executive Director/.test(t)&&!/Made-up DME/.test(t),'downloaded with the Executive Director signature only');
+await d.click('[data-act="wsp-open"]');await d.waitForTimeout(200);expect(await d.isChecked('#wsp-sg input[value="ed"]'),'the tick is remembered next time');
+await d.uncheck('#wsp-sg input[value="ed"]');await d.evaluate(()=>closeSheet());
 // print opens the PDF
 await nav('#ws-'+w.id);await d.evaluate(()=>{window.__wo=null;window.open=()=>{const o={close(){},location:{}};window.__wo=o;return o}});
 await d.click('[data-act="wsp-open"]');await d.waitForTimeout(200);await d.click('.sheet [data-act="wsp-print"]');await d.waitForTimeout(1500);
