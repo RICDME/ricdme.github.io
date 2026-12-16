@@ -5,8 +5,14 @@ Reads punches from the ZKTeco attendance machine on the office network and sends
 to the DME&T Office app every few minutes. Runs on one office computer that is always on
 and on the same network as the machine.
 
-Fingerprints stay on the machine. Only "machine number + date and time" is sent, and (bridge 1.5) how many
-fingers each machine number has, so the app can show who still needs to enrol.
+Fingerprints stay on the machines and on the office network. Only "machine number + date and time" is sent, and
+(bridge 1.5) how many fingers each machine number has, so the app can show who still needs to enrol.
+
+Bridge 1.6: one office computer can serve several machines of the same model on its network ("devices" in
+dme-bridge.json, made by the app). It reads each machine, and keeps them in step: a person, their admin rights,
+password, card and fingerprints on one machine are copied to the others, directly over the office network
+(never through the internet). It never deletes anyone and never replaces a fingerprint a machine already has.
+"Remove" and "admin rights" asked from the app are done on every machine, so the machines stay the same.
 It also puts each PGT's machine number and name (with a short specialty tag) on the machine,
 so staff only have to register the fingerprints there. It never deletes anyone from the
 machine and never touches fingerprints, admins, or numbers the app does not list.
@@ -37,18 +43,61 @@ How often (bridge 1.4; can be changed in dme-bridge.json):
 """
 import datetime, json, os, sys, time, urllib.request, urllib.error, ssl, socket, traceback
 
-VERSION = "1.5"
+VERSION = "1.6"
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONF = os.path.join(HERE, "dme-bridge.json")
 STATE = os.path.join(HERE, "dme-bridge-state.json")
 LOG = os.path.join(HERE, "dme-bridge.log")
 DEFAULTS = {"device_ip": "", "device_port": 4370, "device_password": 0, "app_url": "", "app_key": "",
             "bridge_key": "", "every_minutes": 5, "sync_clock": True, "sync_names": True, "label": socket.gethostname(),
-            "ask_seconds": 15, "quick_seconds": 60}
+            "ask_seconds": 15, "quick_seconds": 60, "devices": [], "sync_machines": True}
+
+
+# ---------- bridge 1.6: several machines ----------
+def devices(cfg):
+    """The machines this computer serves: "devices" [{name, ip, port, password}], else the single device_ip."""
+    out = []
+    for d in cfg.get("devices") or []:
+        if isinstance(d, dict) and str(d.get("ip", "")).strip():
+            ip = str(d["ip"]).strip()
+            out.append({"name": str(d.get("name") or "").strip() or ip, "ip": ip, "port": int(d.get("port") or 4370),
+                        "password": int(d.get("password") or 0)})
+    if not out and str(cfg.get("device_ip", "")).strip():
+        ip = str(cfg["device_ip"]).strip()
+        out.append({"name": str(cfg.get("device_name") or "").strip() or ip, "ip": ip, "port": int(cfg.get("device_port") or 4370),
+                    "password": int(cfg.get("device_password") or 0)})
+    return out
+
+
+def dev_cfg(cfg, d):
+    c = dict(cfg)
+    c.update(device_ip=d["ip"], device_port=d["port"], device_password=d["password"], device_name=d["name"])
+    return c
+
+
+ROOT = {}
+
+
+def dev_state(root, i, d):
+    """The first machine keeps its state at the top (as bridge 1.5 did); the others under "devs" by IP address."""
+    if i == 0:
+        return root
+    return root.setdefault("devs", {}).setdefault(d["ip"], {})
+
+
+def save_state():
+    save(STATE, ROOT)
+
+
+def ready(cfg):
+    return bool(devices(cfg)) and all(cfg.get(k) for k in ("app_url", "app_key", "bridge_key"))
+
+
+CUR = {"dev": ""}  # with several machines, log lines say which one
 
 
 def log(msg):
-    line = f"{datetime.datetime.now():%Y-%m-%d %H:%M:%S}  {msg}"
+    line = f"{datetime.datetime.now():%Y-%m-%d %H:%M:%S}  {(CUR['dev'] + ': ') if CUR['dev'] else ''}{msg}"
     print(line, flush=True)
     try:
         if os.path.exists(LOG) and os.path.getsize(LOG) > 1_000_000:
@@ -216,6 +265,207 @@ def add_by_template(conn, changes):
     return done
 
 
+# ---------- bridge 1.6: keep several machines in step ----------
+def _fingers(conn, users):
+    """{machine number: {finger index: template}} from the machine's fingerprint list."""
+    slot = {getattr(u, "uid", None): str(u.user_id).strip() for u in users}
+    out = {}
+    for t in conn.get_templates() or []:
+        if getattr(t, "valid", 1) in (0, False):
+            continue
+        no = slot.get(getattr(t, "uid", None))
+        if no is not None:
+            out.setdefault(no, {})[int(getattr(t, "fid", 0) or 0)] = t
+    return out
+
+
+def _finger(uid, t):
+    try:
+        from zk.finger import Finger
+        return Finger(uid, int(t.fid), int(getattr(t, "valid", 1) or 1), t.template)
+    except Exception:  # an older pyzk: keep the machine's own object, with the new slot
+        try:
+            t.uid = uid
+        except Exception:
+            pass
+        return t
+
+
+def plan_mirror(data, removed=(), unadmin=()):
+    """data: [{"name", "users": {no: user}, "fp": {no: {fid: template}}}] for each machine.
+    What each machine lacks, as [(machine index, kind, no, source index, [(finger, from machine), ...])]; kind is
+    "add" (the person is not on it), "fingers" (fingers it lacks), "admin" (admin on another machine),
+    "differ" (another machine has a different name on this number: nothing copied), and for numbers taken off
+    or made non-admin in the app, "remove" / "unadmin". Never replaces a finger a machine already has, and
+    fingers come only from a machine where the number has the same name (one person's fingers never go onto another)."""
+    nos = []
+    for m in data:
+        for no in m["users"]:
+            if no not in nos:
+                nos.append(no)
+    nm = lambda i, no: (data[i]["users"][no].name or "").strip().lower()
+    out = []
+    for j, m in enumerate(data):
+        for no in nos:
+            have = [i for i, x in enumerate(data) if no in x["users"]]
+            src = max(have, key=lambda i: (len(data[i]["fp"].get(no, {})), -i))
+            top = max(int(data[i]["users"][no].privilege or 0) for i in have)
+            if no in removed:  # taken off in the app: finish taking it off, never copy it back
+                if no in m["users"]:
+                    out.append((j, "remove", no, src, []))
+                continue
+            others = [i for i in have if i != j]
+            if no not in m["users"]:
+                donors = [i for i in others if nm(i, no) == nm(src, no)]
+                mine, own = {}, nm(src, no)
+            else:
+                mine, own = m["fp"].get(no, {}), nm(j, no)
+                donors = [i for i in others if nm(i, no) == own]
+                if not mine and not any(data[i]["fp"].get(no) for i in donors) and others:
+                    best = max(others, key=lambda i: (len(data[i]["fp"].get(no, {})), -i))
+                    donors = [i for i in others if nm(i, no) == nm(best, no)]  # none here yet: from the machine that has them
+            take = {}
+            for i in donors:
+                for fid in data[i]["fp"].get(no, {}):
+                    if fid not in mine:
+                        take.setdefault(fid, i)
+            fl = sorted(take.items())
+            if no not in m["users"]:
+                out.append((j, "add", no, src, fl))
+                continue
+            if fl:
+                out.append((j, "fingers", no, src, fl))
+            if any(i not in donors and data[i]["fp"].get(no) and nm(i, no) != own for i in others):
+                out.append((j, "differ", no, src, []))
+            if no in unadmin:
+                if int(m["users"][no].privilege or 0) >= 14:
+                    out.append((j, "unadmin", no, src, []))
+            elif top >= 14 and int(m["users"][no].privilege or 0) < 14:
+                out.append((j, "admin", no, src, []))
+    return out
+
+
+def mirror(cfg, devs, test=False):
+    """Copies people, admin rights, passwords, cards and fingerprints between the machines (office network only).
+    Returns {"added", "fingers", "admins", "err"} or None when there is only one machine."""
+    if len(devs) < 2 or not cfg.get("sync_machines", True):
+        return None
+    try:
+        from zk.user import User
+    except Exception:
+        User = None
+    conns, data = [], []
+    res = {"added": 0, "fingers": 0, "admins": 0, "removed": 0, "differ": [], "err": None,
+           "at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "machines": [d["name"] for d in devs]}
+    removed = set((ROOT.get("removed") or {}).keys())
+    unadmin = set((ROOT.get("unadmin") or {}).keys())
+    if removed:  # a number given to someone in the app again is no longer "removed"
+        try:
+            ro = rpc(cfg, "dme_bio_roster", {"p_key": cfg["bridge_key"]})
+            if isinstance(ro, dict) and isinstance(ro.get("list"), list):
+                back = {str(r.get("u", "")).strip() for r in ro["list"]} & removed
+                for no in back:
+                    ROOT["removed"].pop(no, None)
+                removed -= back
+            else:
+                removed = set()  # roster not known: do nothing about removals this time
+        except Exception:
+            removed = set()
+    try:
+        for d in devs:
+            c = machine(dev_cfg(cfg, d))
+            conns.append(c)
+            users = c.get_users() or []
+            data.append({"name": d["name"], "users": {str(u.user_id).strip(): u for u in users}, "fp": _fingers(c, users),
+                         "next": max([int(u.uid) for u in users] or [0])})
+        plan = plan_mirror(data, removed, unadmin)
+        if test:
+            for j, kind, no, src, fids in plan:
+                log(f"to copy onto {devs[j]['name']}: number {no} ({kind}{', fingers ' + ','.join(str(f) for f, _ in fids) if fids else ''}) (nothing is changed by --test)")
+            return {"plan": len(plan)}
+        for j, m in enumerate(data):
+            todo = [p for p in plan if p[0] == j]
+            if not todo:
+                continue
+            c = conns[j]
+            c.disable_device()
+            try:
+                for _, kind, no, src, fids in todo:
+                    su = data[src]["users"][no]
+                    top = 0 if no in unadmin else max(int(x["users"][no].privilege or 0) for x in data if no in x["users"])
+                    try:
+                        if kind == "differ":
+                            if no not in res["differ"]:
+                                res["differ"].append(no)
+                            continue
+                        if kind == "remove":
+                            c.delete_user(uid=m["users"][no].uid)
+                            res["removed"] += 1
+                            continue
+                        if kind == "unadmin":
+                            admins = [x for x in m["users"].values() if int(x.privilege or 0) >= 14]
+                            if len(admins) <= 1:
+                                continue
+                            u = m["users"][no]
+                            c.set_user(uid=u.uid, name=u.name or "", privilege=0, password=u.password or "",
+                                       group_id=u.group_id or "", user_id=u.user_id, card=u.card or 0)
+                            u.privilege = 0
+                            continue
+                        if kind == "admin":
+                            u = m["users"][no]
+                            c.set_user(uid=u.uid, name=u.name or "", privilege=14, password=u.password or "",
+                                       group_id=u.group_id or "", user_id=u.user_id, card=u.card or 0)
+                            res["admins"] += 1
+                            continue
+                        if kind == "add":
+                            m["next"] += 1
+                            uid = m["next"]
+                            nu = (User(uid, su.name or "", top, su.password or "", su.group_id or "", su.user_id, su.card or 0)
+                                  if User else None)
+                            fl = [_finger(uid, data[i]["fp"][no][fid]) for fid, i in fids]
+                            if nu is None:
+                                c.set_user(uid=uid, name=su.name or "", privilege=top, password=su.password or "", group_id="", user_id=su.user_id, card=su.card or 0)
+                            else:
+                                c.save_user_template(nu, fl)
+                            res["added"] += 1
+                            res["fingers"] += len(fl)
+                            if top >= 14:
+                                res["admins"] += 1
+                            continue
+                        # fingers it lacks: the person's full set goes back with the new ones added, nothing replaced
+                        u = m["users"][no]
+                        have = m["fp"].get(no, {})
+                        fl = [_finger(u.uid, t) for t in have.values()] + [_finger(u.uid, data[i]["fp"][no][fid]) for fid, i in fids]
+                        pv = 14 if (top >= 14 and no not in unadmin) else int(u.privilege or 0)
+                        nu = User(u.uid, u.name or "", pv, u.password or "", u.group_id or "", u.user_id, u.card or 0) if User else u
+                        c.save_user_template(nu, fl)
+                        res["fingers"] += len(fids)
+                    except Exception as e:
+                        res["err"] = f"{devs[j]['name']} number {no}: {str(e)[:100] or e.__class__.__name__}"
+                        log(f"could not copy number {no} onto {devs[j]['name']}: {str(e)[:150]}")
+            finally:
+                try:
+                    c.enable_device()
+                except Exception:
+                    pass
+        if res["added"] or res["fingers"] or res["admins"] or res["removed"]:
+            log(f"machines kept in step: {res['added']} people added, {res['fingers']} fingerprints copied, {res['admins']} admin rights"
+                + (f", {res['removed']} removed" if res["removed"] else ""))
+        if res["differ"]:
+            log(f"not copied: numbers {', '.join(res['differ'][:10])} have a different name on another machine (check them in the app)")
+        res["differ"] = res["differ"][:20]
+    except Exception as e:
+        res["err"] = str(e)[:150] or e.__class__.__name__
+        log(f"could not keep the machines in step: {res['err']}")
+    finally:
+        for c in conns:
+            try:
+                c.disconnect()
+            except Exception:
+                pass
+    return res
+
+
 def punch_rows(records, since):
     out = []
     for a in records:
@@ -233,6 +483,8 @@ def cycle(cfg, state, test=False):
             sn = (conn.get_serialnumber() or "").strip()
         except Exception:
             sn = ""
+        if sn:
+            state["sn"] = sn
         recs = conn.get_attendance() or []
         users = None
         today = datetime.date.today().isoformat()
@@ -334,7 +586,7 @@ def cycle(cfg, state, test=False):
         since = datetime.datetime.strptime(state["last"], "%Y-%m-%d %H:%M:%S") - datetime.timedelta(days=1)
     rows = punch_rows(recs, since)
     if test:
-        log(f"machine {sn or '(no serial no.)'}: {len(recs)} punches stored, {len(users or [])} people enrolled, clock {drift if drift is not None else '?'} s out")
+        log(f"machine {cfg.get('device_name') or ''} {sn or '(no serial no.)'}: {len(recs)} punches stored, {len(users or [])} people enrolled, clock {drift if drift is not None else '?'} s out")
         log(f"names from the app: {sum(1 for c in plan if c[3] is None)} to add, {sum(1 for c in plan if c[3] is not None)} to correct (nothing is changed by --test)")
         res = rpc(cfg, "dme_bio_push", {"p_key": cfg["bridge_key"], "p_sn": sn, "p_rows": [], "p_info": {"test": True}})
         if isinstance(res, dict) and res.get("ok"):
@@ -342,11 +594,17 @@ def cycle(cfg, state, test=False):
         else:
             log(f"the app did not accept the bridge key: {res}")
         return
-    info = {"version": VERSION, "pc": cfg.get("label"), "ip": cfg["device_ip"], "stored": len(recs), "people": len(raw_users) if raw_users is not None else None,
+    info = {"version": VERSION, "pc": cfg.get("label"), "ip": cfg["device_ip"], "dev": cfg.get("device_name") or "", "sn": sn,
+            "devs": len(devices(cfg)), "mirror": ROOT.get("mirror_info"), "stored": len(recs), "people": len(raw_users) if raw_users is not None else None,
             "drift": drift, "named": named, "namelen": name_limit(conn), "pending": pending, "notkept": notkept[:20],
             "roster": roster_n, "nameerr": nameerr, "refused": [[u, w[:80]] for u, w in failed[:10]],
             "fingers": fp_n}
     added = send(cfg, sn, rows, users, info)
+    if sn:  # this machine's own report, so the app shows every machine (needs 25_bio_machines.sql; until then ignored)
+        try:
+            rpc(cfg, "dme_bio_dev_info", {"p_key": cfg["bridge_key"], "p_sn": sn, "p_info": info})
+        except Exception:
+            pass
     if users is not None:  # the app forgets numbers no longer on the machine (needs 20_bio_machine_requests.sql)
         try:
             rpc(cfg, "dme_bio_user_keep", {"p_key": cfg["bridge_key"], "p_sn": sn, "p_uids": [u["u"] for u in users]})
@@ -365,7 +623,7 @@ def cycle(cfg, state, test=False):
         state["last"] = max(a.timestamp for a in recs).strftime("%Y-%m-%d %H:%M:%S")
     if users is not None:
         state["users_sent"] = today
-    save(STATE, state)
+    save_state()
     log(f"sent {len(rows)} punches ({added} new)" if rows else "no new punches")
     return {"punches": len(rows), "new": added, "stored": len(recs), "people": info["people"], "pending": pending,
             "notkept": notkept[:20], "refused": info["refused"], "nameerr": nameerr}
@@ -478,7 +736,7 @@ def run_request(cfg, state, c):
                 except Exception:
                     pass
             state["q"] = [0, (state.get("q") or [None, None])[1]]
-            save(STATE, state)
+            save_state()
             return True, {"cleared": len(recs)}
         if kind == "enrol":
             u = find_user(conn, no)
@@ -499,6 +757,154 @@ def run_request(cfg, state, c):
             pass
 
 
+# ---------- bridge 1.6: every machine in turn, and requests sent to the right one ----------
+def maybe_mirror(cfg, devs, test=False, force=False):
+    """Keeps the machines in step when the number of people or fingerprints on any of them changed, once a day, or when asked."""
+    if len(devs) < 2 or not cfg.get("sync_machines", True):
+        return None
+    sig = [list((dev_state(ROOT, i, d).get("q") or [None, None, None])[1:3]) for i, d in enumerate(devs)]
+    today = datetime.date.today().isoformat()
+    if not force and not test and ROOT.get("msig") == sig and ROOT.get("mday") == today:
+        return ROOT.get("mirror_info")
+    CUR["dev"] = ""
+    res = mirror(cfg, devs, test)
+    if not test and res is not None:
+        ROOT["msig"], ROOT["mday"], ROOT["mirror_info"] = (sig if not res.get("err") else None), today, res
+        save_state()
+    return res
+
+
+def round_all(cfg, test=False, force_mirror=False, only=None):
+    """A full round on every machine (or only those in `only`), then the machines are kept in step.
+    With one machine it is exactly bridge 1.5's round."""
+    devs = devices(cfg)
+    if len(devs) == 1:
+        CUR["dev"] = ""
+        return cycle(dev_cfg(cfg, devs[0]), dev_state(ROOT, 0, devs[0]), test=test)
+    out = []
+    for i, d in enumerate(devs):
+        if only is not None and i not in only:
+            continue
+        CUR["dev"] = d["name"]
+        try:
+            r = cycle(dev_cfg(cfg, d), dev_state(ROOT, i, d), test=test)
+            out.append({"name": d["name"], "ip": d["ip"], **(r or {})})
+        except Exception as e:
+            log(f"problem: {e}")
+            out.append({"name": d["name"], "ip": d["ip"], "err": str(e)[:200] or e.__class__.__name__})
+            if str(e) == KEY_MSG:
+                CUR["dev"] = ""
+                raise
+    CUR["dev"] = ""
+    m = maybe_mirror(cfg, devs, test, force_mirror)
+    if test:
+        return None
+    first = dict(next((x for x in out if not x.get("err")), out[0] if out else {}))
+    first["machines"] = out
+    first["mirror"] = m
+    return first
+
+
+def quick_all(cfg):
+    """The light look at every machine; a full round on those that changed. True if any did."""
+    devs = devices(cfg)
+    changed, errs = [], []
+    for i, d in enumerate(devs):
+        CUR["dev"] = d["name"] if len(devs) > 1 else ""
+        try:
+            if quick_changed(dev_cfg(cfg, d), dev_state(ROOT, i, d)):
+                changed.append(i)
+        except Exception as e:
+            errs.append(e)
+    CUR["dev"] = ""
+    if changed:
+        round_all(cfg, only=changed)
+    if errs and not changed:
+        raise errs[0]
+    return bool(changed)
+
+
+def serial_of(cfg, i, d):
+    st = dev_state(ROOT, i, d)
+    if not st.get("sn"):
+        try:
+            conn = machine(dev_cfg(cfg, d))
+            try:
+                st["sn"] = (conn.get_serialnumber() or "").strip()
+            finally:
+                conn.disconnect()
+            save_state()
+        except Exception:
+            pass
+    return st.get("sn") or ""
+
+
+def run_routed(cfg, c):
+    """A request goes to the machine the app chose (arg.sn); with no machine named, to the first.
+    "check" with no machine named looks at every machine. Removing a number and admin rights are done on every machine."""
+    devs = devices(cfg)
+    kind, arg = c.get("kind"), c.get("arg") or {}
+    sn = str(arg.get("sn") or "").strip()
+    if len(devs) == 1:
+        CUR["dev"] = ""
+        if sn and serial_of(cfg, 0, devs[0]) and serial_of(cfg, 0, devs[0]) != sn:
+            return False, {"why": f"this office computer is not set up for machine {sn}"}
+        return run_request(dev_cfg(cfg, devs[0]), dev_state(ROOT, 0, devs[0]), c)
+    if kind == "check" and not sn:
+        return True, round_all(cfg, force_mirror=True)
+    if kind in ("remove", "admin") and cfg.get("sync_machines", True):
+        res = []
+        for i, d in enumerate(devs):
+            CUR["dev"] = d["name"]
+            try:
+                ok, out = run_request(dev_cfg(cfg, d), dev_state(ROOT, i, d), c)
+            except Exception as e:
+                ok, out = False, {"why": str(e)[:200] or e.__class__.__name__}
+            res.append({"name": d["name"], "ok": ok, **(out or {})})
+        CUR["dev"] = ""
+        done = [r for r in res if r["ok"]]
+        no = str(arg.get("no", "")).strip()
+        if done or kind == "admin":
+            if kind == "remove" and done:
+                ROOT.setdefault("removed", {})[no] = datetime.date.today().isoformat()
+            if kind == "admin" and done:
+                if arg.get("on"):
+                    (ROOT.get("unadmin") or {}).pop(no, None)
+                else:
+                    ROOT.setdefault("unadmin", {})[no] = datetime.date.today().isoformat()
+            save_state()
+        if not done:
+            return False, {"why": "; ".join(f"{r['name']}: {r.get('why', '')}" for r in res), "machines": res}
+        out = {k: v for k, v in done[0].items() if k not in ("name", "ok")}
+        out["machines"] = res
+        return True, out
+    target = None
+    if sn:
+        for i, d in enumerate(devs):
+            if serial_of(cfg, i, d) == sn:
+                target = (i, d)
+                break
+        if target is None:
+            return False, {"why": f"machine {sn} is not in this office computer's settings file"}
+    else:
+        target = (0, devs[0])
+    i, d = target
+    CUR["dev"] = d["name"]
+    try:
+        if kind == "check":
+            r = cycle(dev_cfg(cfg, d), dev_state(ROOT, i, d))
+            CUR["dev"] = ""
+            r = dict(r or {})
+            r["mirror"] = maybe_mirror(cfg, devs, force=True)
+            return True, r
+        ok, out = run_request(dev_cfg(cfg, d), dev_state(ROOT, i, d), c)
+        if kind == "info" and ok:
+            out = {**out, "dev": d["name"], "ip": d["ip"]}
+        return ok, out
+    finally:
+        CUR["dev"] = ""
+
+
 REQ_LABEL = {"check": "check now", "info": "machine information", "time": "set the clock", "restart": "restart",
              "remove": "remove number", "admin": "admin rights", "clear": "clear old punches", "enrol": "start enrolment"}
 
@@ -516,7 +922,7 @@ def ask_requests(cfg, state):
         what = REQ_LABEL.get(c.get("kind"), c.get("kind")) + (f" {c['arg'].get('no')}" if isinstance(c.get("arg"), dict) and c["arg"].get("no") else "")
         log(f"request from the app: {what}")
         try:
-            ok, out = run_request(cfg, state, c)
+            ok, out = run_routed(cfg, c)
         except Exception as e:
             ok, out = False, {"why": str(e)[:300] or e.__class__.__name__}
         if c.get("kind") == "check" and ok:
@@ -553,14 +959,15 @@ def main():
     if "--setup" in args:
         return setup()
     cfg = load(CONF, DEFAULTS)
-    missing = [k for k in ("device_ip", "app_url", "app_key", "bridge_key") if not cfg.get(k)]
-    if missing:
+    if not ready(cfg):
         print("Not set up yet. Run:  py dme-bridge.py --setup")
         return 1
-    state = load(STATE, {})
+    ROOT.clear()
+    ROOT.update(load(STATE, {}))
+    state = ROOT
     if "--test" in args:
         try:
-            cycle(cfg, state, test=True)
+            round_all(cfg, test=True)
         except Exception as e:
             log(f"problem: {e}")
             return 1
@@ -572,20 +979,19 @@ def main():
             log(f"problem: {e}")
             return 1
         return 0
-    if "--quick" in args:  # the light look at the machine once (a full round only if something changed)
+    if "--quick" in args:  # the light look at the machines once (a full round only if something changed)
         try:
-            if quick_changed(cfg, state):
-                log("the machine has new punches or people: reading them")
-                cycle(cfg, state)
+            if quick_all(cfg):
+                log("read the machines that had new punches or people")
             else:
-                log("nothing new on the machine")
+                log("nothing new on the machine" + ("s" if len(devices(cfg)) > 1 else ""))
         except Exception as e:
             log(f"problem: {e}")
             return 1
         return 0
     if "--once" in args:
         try:
-            cycle(cfg, state)
+            round_all(cfg)
         except Exception as e:
             log(f"problem: {e}")
             return 1
@@ -593,7 +999,10 @@ def main():
     every = max(1, int(cfg.get("every_minutes") or 5)) * 60
     ask_s = int(cfg.get("ask_seconds") or 0)
     quick_s = int(cfg.get("quick_seconds") or 0)
-    log(f"bridge {VERSION} started: machine {cfg['device_ip']}; requests from the app every {ask_s or '-'} s, "
+    devs = devices(cfg)
+    where = (f"machine {devs[0]['ip']}" if len(devs) == 1 else
+             f"{len(devs)} machines ({', '.join(d['name'] + ' ' + d['ip'] for d in devs)})")
+    log(f"bridge {VERSION} started: {where}; requests from the app every {ask_s or '-'} s, "
         f"a look at the machine every {quick_s or '-'} s, a full round every {every // 60} minutes. Leave this window open (minimise it).")
     next_full = next_quick = next_ask = 0.0
     ask_off_until, quick_warned = 0.0, 0.0
@@ -609,9 +1018,9 @@ def main():
             if m != conf_at:
                 conf_at = m
                 new = load(CONF, DEFAULTS)
-                if all(new.get(k) for k in ("device_ip", "app_url", "app_key", "bridge_key")):
+                if ready(new):
                     cfg = new
-                    log(f"new settings file found: using it (machine {cfg['device_ip']})")
+                    log("new settings file found: using it (" + ", ".join(d["name"] + " " + d["ip"] for d in devices(cfg)) + ")")
                     next_ask = next_full = 0.0
                     ask_off_until = 0.0
         except OSError:
@@ -637,7 +1046,7 @@ def main():
         now = time.time()
         if now >= next_full:
             try:
-                cycle(cfg, state)
+                round_all(cfg)
             except Exception as e:
                 log(f"problem: {e}")
                 if "--debug" in args:
@@ -647,8 +1056,7 @@ def main():
         elif quick_s and now >= next_quick:
             next_quick = now + max(15, quick_s)
             try:
-                if quick_changed(cfg, state):
-                    cycle(cfg, state)
+                if quick_all(cfg):
                     next_full = time.time() + every
             except Exception as e:
                 if now - quick_warned > 600:
