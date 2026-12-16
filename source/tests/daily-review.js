@@ -12,7 +12,7 @@ const d=await ctx.newPage();const errs=[];d.on('pageerror',e=>{errs.push(e.messa
 /* yesterday: A and B no punch (absent), C on time, E late; no off days or holidays */
 const S=await d.evaluate(()=>{const D=bioAdd(iso(TODAY),-1),ok=p=>!bioWhy(p,D);const by={};surPop().filter(ok).forEach(p=>{(by[p.spec]=by[p.spec]||[]).push(p)});
  const spec=Object.keys(by).find(s=>by[s].length>=4),[a,bb,c,e]=by[spec];DB.pgts.forEach(p=>{p.bioNo=''});a.bioNo='961';bb.bioNo='962';c.bioNo='963';e.bioNo='964';
- DB.bioex=[];DB.bioduty=[];DB.biorev=[];DB.settings.bio={...(DB.settings.bio||{}),off:[],mc:{start:'08:00',grace:10}};DB.settings.bioHol=[];
+ DB.bioex=[];DB.bioduty=[];DB.biorev=[];DB.settings.bio={...(DB.settings.bio||{}),off:[],mc:{start:'08:00',grace:10},brd:{from:bioAdd(D,-7)}};DB.settings.bioHol=[];
  DB.settings.bioFocal={[spec]:{name:'Dr. Focal Madeup',mobile:'03001234567'}};
  DB.bioLocal=[{u:'963',t:D+' 07:55:00'},{u:'964',t:D+' 08:40:00'}];BIO.key='';persist();recompute();
  const o=p=>({id:p.id,name:p.name});return{D,spec,a:o(a),b:o(bb),c:o(c),e:o(e)}});
@@ -74,6 +74,41 @@ expect(/Earlier weekly reviews · 1/.test(await d.textContent('#brd-old')),'earl
 await d.evaluate(()=>document.querySelector('#brd-old').open=true);await d.click('[data-brwk="1"]');await d.waitForTimeout(300);
 expect(!!(await d.$('#brev-list'))&&!!(await d.$('#brd-back')),'the weekly review page can still be opened, with a way back');
 await d.click('[data-brwk="0"]');await d.waitForTimeout(300);expect(!!(await d.$('#brd-tbl')),'back to the daily review');
+// settings: which departments get the daily review
+await d.evaluate(()=>{location.hash='#bio';UI.bioView='week';render()});await d.waitForTimeout(400);
+const SP=await d.evaluate(()=>brevSpecs());
+await d.click('[data-act="brd-set"]');await d.waitForTimeout(300);
+expect((await d.$$('.sheet [data-brds]')).length===SP.length&&(await d.$$('.sheet [data-brds]:checked')).length===SP.length,'settings: every department ticked at first');
+const other=SP.find(s=>s!==S.spec);
+await d.uncheck(`.sheet [data-brds="${other}"]`);await d.waitForTimeout(300);
+expect(await d.evaluate(o=>!brdSpecs().includes(o)&&DB.settings.bio.brd.specs.length===brevSpecs().length-1,other),'a department unticked: no daily review for it');
+await d.evaluate(()=>closeSheet());await d.waitForTimeout(300);
+expect(!(await d.$(`#brd-tbl tr[data-brdspec="${other}"]`))&&!!(await d.$(`#brd-tbl tr[data-brdspec="${S.spec}"]`)),'the unticked department is not in the table');
+expect(/for \d+ of \d+ departments/.test(await d.textContent('#brd-only')),'the page says only some departments');
+await d.evaluate(()=>{location.hash='#settings';render()});await d.waitForTimeout(500);
+expect(await d.evaluate(()=>!!document.querySelector('#set-brd [data-brds]')&&!!document.querySelector('#set-brd [data-brdfrom]')),'Settings has the Daily attendance review section');
+await d.evaluate(()=>{const g=ST_GROUPS.find(x=>x[3].includes('set-brd'));if(g)stShow(g[0])});await d.waitForTimeout(300);
+await d.check(`#set-brd [data-brds="${other}"]`);await d.waitForTimeout(300);
+expect(await d.evaluate(()=>!DB.settings.bio.brd.specs&&brdSpecs().length===brevSpecs().length),'ticked again from Settings: every department');
+// remove earlier days not finished
+await d.evaluate(D=>{DB.biorev=DB.biorev.filter(r=>!brdIs(r));persist();UI.brD=D;location.hash='#bio';UI.bioView='week';render()},S.D);await d.waitForTimeout(500);
+const due=await d.evaluate(()=>brdDue().map(x=>x[0]));
+expect(due.length>=2&&!!(await d.$('#brd-due [data-act="brd-skip"]'))&&!!(await d.$('#brd-due [data-act="brd-skipall"]')),'days not finished: Remove on each, and Remove all');
+const D2=due[0];await d.evaluate(([sp,D])=>{brdMake(sp,D);persist();render()},[S.spec,D2]);await d.waitForTimeout(300);
+await d.click(`#brd-due [data-act="brd-skip"][data-d="${D2}"]`);await d.waitForTimeout(300);await d.click('.sheet [data-act="save"]');await d.waitForTimeout(400);
+const sk=await d.evaluate(([sp,D])=>({skip:!!DB.settings.bio.brd.skip[D],rev:!!brdFind(sp,D),bin:binList().some(b=>b.kind==='brev'&&b.rec.from===D),due:brdDue().map(x=>x[0])}),[S.spec,D2]);
+expect(sk.skip&&!sk.rev&&sk.bin&&!sk.due.includes(D2),'Remove: the day is no longer listed, its review deleted to Removed records');
+await d.click('#brd-due [data-act="brd-skipall"]');await d.waitForTimeout(300);await d.click('.sheet [data-act="save"]');await d.waitForTimeout(400);
+expect(await d.evaluate(()=>brdDue().length===0)&&!(await d.$('#brd-due')),'Remove all: no earlier days left');
+await d.evaluate(D=>{UI.brD=D;render()},D2);await d.waitForTimeout(300);
+expect(!!(await d.$('#brd-off [data-act="brd-unskip"]')),'a removed day says so, with Review again');
+await d.click('#brd-off [data-act="brd-unskip"]');await d.waitForTimeout(300);
+expect(await d.evaluate(D=>!DB.settings.bio.brd.skip[D]&&brdDue().map(x=>x[0]).includes(D)===false&&brdSpecs().some(s=>brdPending(s,D)),D2),'Review again: the day is back');
+// reviews start from: earlier days are not listed
+await d.evaluate(D=>{DB.settings.bio.brd={from:D};persist();UI.brD=D;render()},S.D);await d.waitForTimeout(300);
+expect(await d.evaluate(()=>brdDue().length===0),'reviews start from yesterday: no earlier days listed');
+await d.evaluate(()=>{delete DB.settings.bio.brd;persist();render()});await d.waitForTimeout(300);
+expect(await d.evaluate(()=>DB.settings.bio.brd&&DB.settings.bio.brd.from===brdYest()),'first opened: daily reviews start from yesterday');
 // phone width
 await d.setViewportSize({width:390,height:800});await d.evaluate(()=>render());await d.waitForTimeout(400);
 expect(await d.evaluate(()=>document.documentElement.scrollWidth<=392),'phone: the daily review fits the screen');
