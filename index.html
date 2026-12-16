@@ -7695,7 +7695,7 @@ setInterval(dayCheck,60000);document.addEventListener("visibilitychange",()=>{if
 {const _c=closeSheet;closeSheet=function(){_c();if(UI.dayStale){UI.dayStale=0;setTimeout(render,0)}}}
 
 /* 3 · new version available */
-const APP_BUILD="7ebb9b8ea1b2";
+const APP_BUILD="31882173ec9b";
 let VER={seen:0,shown:0};
 function verCheck(force){if(typeof LIVE==="undefined"||!LIVE||APP_BUILD.indexOf("_")===0||VER.shown)return;const t=Date.now();if(!force&&t-VER.seen<10*60000)return;VER.seen=t;
  fetch("index.html?vc="+t,{cache:"no-store"}).then(r=>r.ok?r.text():"").then(h=>{const m=h.match(/const APP_BUILD="([0-9a-f]{8,})"/);if(m&&m[1]!==APP_BUILD)verNew()}).catch(()=>{})}
@@ -13202,9 +13202,13 @@ const wspFile=w=>`Workshop proposal - ${String(w.title||"workshop").replace(/[\\
 /* ---------- signatories (the Director chooses which, when printing) ---------- */
 const WSP_SG=[{k:"cd",t:"Course Director"},{k:"dme",t:"Director Medical Education and Training",re:/director medical education/i},{k:"ed",t:"Executive Director",re:/^executive director/i}];
 function wspSgSaved(){try{const a=JSON.parse(localStorage.getItem("dme-wsp-sg")||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
-function wspSigs(w,ks){ks=ks||[];const C=(DB.certCfg&&DB.certCfg.sigs)||[];
- return WSP_SG.filter(g=>ks.includes(g.k)).map(g=>{let n="";if(g.k==="cd")n=wspNoOther((wspVals(w)||{}).director||w.director||w.focal||"");
-  else{const c=C.find(x=>x&&g.re.test(x.t||""));if(c&&c.n&&!/^name$/i.test(c.n.trim()))n=c.n}return{k:g.k,t:g.t,n}})}
+/* names: typed on the sheet (nm, this print), else saved for proposals (DB.settings.wspNames: ed, dme; the course director per workshop, w.wspCd),
+   else the proposal's course director / the certificate signatories */
+function wspSigs(w,ks,nm){ks=ks||[];nm=nm||{};const C=(DB.certCfg&&DB.certCfg.sigs)||[],S=(DB.settings&&DB.settings.wspNames)||{};
+ return WSP_SG.filter(g=>ks.includes(g.k)).map(g=>{let n=String(nm[g.k]??"").trim();
+  if(!n&&g.k==="cd")n=wspNoOther(w.wspCd||(wspVals(w)||{}).director||w.director||w.focal||"");
+  if(!n&&g.k!=="cd")n=S[g.k]||"";
+  if(!n&&g.re){const c=C.find(x=>x&&g.re.test(x.t||""));if(c&&c.n&&!/^name$/i.test(c.n.trim()))n=c.n}return{k:g.k,t:g.t,n}})}
 
 /* ---------- the document ---------- */
 function wspDraw(w,o){o=o||{};const{jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",format:"a4"}),W=210,H=297,M=16,CW=W-2*M,BOT=H-18;
@@ -13268,7 +13272,7 @@ function wspDraw(w,o){o=o||{};const{jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",f
     d.setDrawColor(...WSP_LINE);d.setLineWidth(.15);d.line(M,y-1.2,W-M,y-1.2);y+=2.6;return}
    field(q.t,qEmpty(v)?"—":PB_KINDS.has(q.type)?qText(q,v):wspText(q,v))})});
  /* signatories, only those ticked (none by default) */
- const S=wspSigs(w,o.sg);if(S.length){need(44);y+=16;const cw=CW/S.length;
+ const S=wspSigs(w,o.sg,o.nm);if(S.length){need(44);y+=16;const cw=CW/S.length;
   S.forEach((g,i)=>{const cx=M+i*cw+cw/2,lw=Math.min(cw-10,58);d.setDrawColor(...WSP_INK);d.setLineWidth(.3);d.line(cx-lw/2,y,cx+lw/2,y);
    let yy=y+4.6;if(g.n){T(wrap(g.n,cw-6,9,1),cx,yy,{b:1,s:9,a:"center"});yy+=wrap(g.n,cw-6,9,1).length*4}
    T(wrap(g.t,cw-6,8.4),cx,yy,{s:8.4,c:WSP_GR,a:"center"});yy+=wrap(g.t,cw-6,8.4).length*3.8;T("Date: ____________",cx,yy+1.5,{s:8.2,c:WSP_GR,a:"center"})});y+=24}
@@ -13289,12 +13293,22 @@ function sheetWsp(w){if(!w.proposal)return toast("No proposal has been submitted
  openSheet("Print proposal",`<p class="subt" style="margin:0">An A4 copy of the proposal with the RIC and DME&T letterhead, to show the Executive Director. ${w.stage<3?'<b class="d-amber">The DME&T office has not approved it yet.</b>':""}</p>
  <label class="f">Version<select name="ver" id="wsp-ver"><option value="fin">Final version</option><option value="sub">As proposed by the focal person</option></select></label>
  <fieldset class="f" id="wsp-sg" style="border:0;padding:0;margin:0"><legend style="font-weight:600;font-size:13px;margin-bottom:4px">Signatures at the bottom</legend>
- ${WSP_SG.map(g=>`<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" name="sg" value="${g.k}"${wspSgSaved().includes(g.k)?" checked":""}> ${esc(g.t)}${wspSigs(w,[g.k])[0].n?` <span class="subt">(${esc(wspSigs(w,[g.k])[0].n)})</span>`:""}</label>`).join("")}
- <p class="subt" style="margin:2px 0 0">Tick the ones to add. None ticked: no signatures.</p></fieldset>
+ ${WSP_SG.map(g=>`<div class="wsp-sgr"><label><input type="checkbox" name="sg" value="${g.k}"${wspSgSaved().includes(g.k)?" checked":""}> ${esc(g.t)}</label>
+  <input type="text" data-wspn="${g.k}" value="${esc(wspSigs(w,[g.k])[0].n)}" placeholder="Name of the ${esc(g.t)}" aria-label="Name of the ${esc(g.t)}"></div>`).join("")}
+ <p class="subt" style="margin:2px 0 0">Tick the ones to add. None ticked: no signatures. The names are kept for next time.</p></fieldset>
+ <style>.wsp-sgr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:6px 10px;align-items:center;margin:4px 0}.wsp-sgr label{display:flex;gap:8px;align-items:center;margin:0}
+ .wsp-sgr input[type=text]{width:100%;min-width:0}@media(max-width:560px){.wsp-sgr{grid-template-columns:minmax(0,1fr)}}</style>
  <div class="actions" style="margin-top:4px"><button type="button" class="btn primary" data-act="wsp-dl" data-id="${w.id}">Download PDF</button><button type="button" class="btn" data-act="wsp-print" data-id="${w.id}">Print</button></div>`,
  ()=>{wspGo(w,"dl");return false},"Download PDF")}
-function wspOpts(w){const g=document.getElementById("wsp-ver"),sg=[...document.querySelectorAll('#wsp-sg input[name="sg"]:checked')].map(i=>i.value);
- try{localStorage.setItem("dme-wsp-sg",JSON.stringify(sg))}catch(e){}return{ver:g&&g.value==="sub"?"sub":"fin",sg}}
+function wspOpts(w){const g=document.getElementById("wsp-ver"),sg=[...document.querySelectorAll('#wsp-sg input[name="sg"]:checked')].map(i=>i.value),nm={};
+ document.querySelectorAll('#wsp-sg [data-wspn]').forEach(i=>{nm[i.dataset.wspn]=i.value.trim()});
+ try{localStorage.setItem("dme-wsp-sg",JSON.stringify(sg))}catch(e){}
+ if(!isViewer()&&DB.settings){const S=DB.settings.wspNames||(DB.settings.wspNames={});let ch=false;
+  const C=(DB.certCfg&&DB.certCfg.sigs)||[];["ed","dme"].forEach(k=>{if(!(k in nm))return;const g=WSP_SG.find(x=>x.k===k),c=C.find(x=>x&&g.re.test(x.t||"")),f=c&&c.n&&!/^name$/i.test(c.n.trim())?c.n:"";
+   const v=nm[k]&&nm[k]!==f?nm[k]:undefined;if((S[k]||undefined)!==v){if(v)S[k]=v;else delete S[k];ch=true}});
+  if("cd" in nm){const auto=wspNoOther((wspVals(w)||{}).director||w.director||w.focal||"");const v=nm.cd&&nm.cd!==auto?nm.cd:undefined;if((w.wspCd||undefined)!==v){if(v)w.wspCd=v;else delete w.wspCd;ch=true}}
+  if(ch)persist()}
+ return{ver:g&&g.value==="sub"?"sub":"fin",sg,nm}}
 function wspGo(w,how){const o=wspOpts(w);closeSheet();return how==="print"?wspPrint(w,o):wspDownload(w,o)}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('[data-act^="wsp-"]');if(!b)return;const w=DB.workshops.find(x=>x.id===b.dataset.id);if(!w)return;
  e.preventDefault();e.stopImmediatePropagation();const a=b.dataset.act;
