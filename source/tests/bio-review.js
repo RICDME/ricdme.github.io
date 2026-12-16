@@ -34,7 +34,7 @@ x=await day(S.a.id,S.days[2]);expect(x.first==='08:00'&&/no out punch/.test(x.no
 x=await day(S.a.id,S.days[4]);expect(x.st==='Present'&&!x.flag,'08:02 to 21:10 fits the usual duty');
 x=await day(S.c.id,S.days[0]);expect(/left at 13:00, duty till 14:00/.test(x.notes)&&x.flag,'left at 13:00: left early');
 // the review
-await d.evaluate(()=>{UI.bioView='week';location.hash='#bio'});await d.waitForTimeout(600);
+await d.evaluate(()=>{UI.bioView='week';UI.brWeekly=true;location.hash='#bio'});await d.waitForTimeout(600);
 await d.click('[data-act="brev-make"][data-spec="'+S.spec+'"]');await d.waitForTimeout(600);
 const id=await d.evaluate(()=>DB.biorev[0]&&DB.biorev[0].id);
 const RV=await d.evaluate(i=>{const r=brevGet(i);return{v:r.v,duties:(r.duties||[]).map(x=>x.k).join(),need:r.rows.flatMap(o=>o.days.filter(brevNeeds).map(x=>o.pid+'|'+x.d))}},id);

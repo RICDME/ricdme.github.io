@@ -96,13 +96,13 @@ expect(await d.evaluate(id=>!sfGet(id)&&UI.tfTab==='sf'&&(DB.bin||[]).some(b=>b.
 const W=await d.evaluate(()=>{const mon=x=>{const t=P(x);t.setDate(t.getDate()-((t.getDay()+6)%7));return iso(t)};const M=bioAdd(mon(iso(TODAY)),-14),S=brevSpecs();
  DB.biorev=[];const mk=(spec,from,ans)=>{const r={id:uid("BR"),key:"k",spec,from,to:bioAdd(from,6),rows:[],focal:{},ans:ans?{note:"x"}:{},at:new Date().toISOString(),by:ME,log:[]};if(ans){r.ansAt=new Date().toISOString();r.ansBy="Focal"}DB.biorev.push(r);return r.id};
  const ids=[mk(S[0],M,false),mk(S[1]||S[0],M,false),mk(S[0],bioAdd(M,-7),false),mk(S[0],bioAdd(M,7),true)];persist();UI.brW=M;return{ids,M}});
-await d.evaluate(()=>{location.hash='#bio';UI.bioView='week';render()});await d.waitForTimeout(800);
+await d.evaluate(()=>{location.hash='#bio';UI.bioView='week';UI.brWeekly=true;render()});await d.waitForTimeout(800);
 s=await d.evaluate(()=>({bulk:document.getElementById('brvx-btn')?.textContent||'',del:document.querySelectorAll('#brev-list [data-act="brvx-del"]').length}));
 expect(/Delete 3 reviews not answered/.test(s.bulk)&&s.del>=1,'weekly review list: Delete on each review, and "Delete 3 reviews not answered" '+JSON.stringify(s));
 await nav('#brev-'+W.ids[0]);
 await d.evaluate(()=>document.querySelector('[data-act="brvx-del"]').click());await d.waitForTimeout(300);await d.click('[data-act="save"]');await d.waitForTimeout(500);
 expect(await d.evaluate(id=>!brevGet(id)&&location.hash==='#bio'&&DB.bin.some(b=>b.kind==='brev'&&b.rec.id===id),W.ids[0]),'review page: Delete review');
-await d.evaluate(()=>{UI.bioView='week';render()});await d.waitForTimeout(500);
+await d.evaluate(()=>{UI.bioView='week';UI.brWeekly=true;render()});await d.waitForTimeout(500);
 await d.click('#brvx-btn');await d.waitForTimeout(300);
 expect((await d.$$('#sheetform .brvx')).length===2,'bulk delete lists the 2 left without an answer');
 await d.click('[data-act="save"]');await d.waitForTimeout(500);
@@ -114,7 +114,7 @@ expect(await d.evaluate(id=>!!brevGet(id),W.ids[1]),'a deleted review can be res
 /* ---- 7. viewers: no delete ---- */
 const viewer=await d.evaluate(()=>(DB.staff.find(s=>s.role==='Viewer')||{}).name),me=await d.evaluate(()=>ME);
 if(viewer){await d.selectOption('#whoami',viewer);await d.waitForTimeout(300);await nav('#tfr-'+I.tr);expect(!(await d.$('[data-act="fbr-del"]')),'viewer: no Delete round');
- await d.evaluate(()=>{location.hash='#bio';UI.bioView='week';render()});await d.waitForTimeout(500);expect(!(await d.$('[data-act="brvx-del"]')),'viewer: no Delete review');
+ await d.evaluate(()=>{location.hash='#bio';UI.bioView='week';UI.brWeekly=true;render()});await d.waitForTimeout(500);expect(!(await d.$('[data-act="brvx-del"]')),'viewer: no Delete review');
  await d.selectOption('#whoami',me);await d.waitForTimeout(300)}
 
 /* ---- 8. phone ---- */

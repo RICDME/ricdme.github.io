@@ -57,7 +57,7 @@ await d.click('[data-bio-mstep="0"]');await d.waitForTimeout(300);
 expect(await d.evaluate(()=>UI.bioM===iso(TODAY).slice(0,7)),'This month');
 await d.evaluate(()=>{UI.bioView='io';render()});await d.waitForTimeout(400);
 expect(await d.evaluate(()=>!!document.querySelector('#main .dstep [data-iow="-7"]')),'in and out: week arrows kept together');
-await d.evaluate(()=>{UI.bioView='week';render()});await d.waitForTimeout(400);
+await d.evaluate(()=>{UI.bioView='week';UI.brWeekly=true;render()});await d.waitForTimeout(400);
 expect(await d.evaluate(()=>!!document.querySelector('#main .dstep [data-brw="-7"]')),'weekly review: week arrows kept together');
 await d.evaluate(()=>{UI.bioView='day';render()});
 /* 4. long tables and back to top */

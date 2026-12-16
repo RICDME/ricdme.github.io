@@ -71,7 +71,7 @@ await d.setViewportSize({width:390,height:800});await d.waitForTimeout(400);
 expect(await d.evaluate(()=>document.documentElement.scrollWidth<=392),'report fits a phone screen');
 await d.setViewportSize({width:1366,height:900});
 // weekly review: absences only
-await d.evaluate(S=>{UI.bioView='week';UI.brW=S.from;UI.bioSp='';render()},S);await d.waitForTimeout(800);
+await d.evaluate(S=>{UI.bioView='week';UI.brWeekly=true;UI.brW=S.from;UI.bioSp='';render()},S);await d.waitForTimeout(800);
 await d.click('[data-act="brev-make"][data-spec="'+S.spec+'"]');await d.waitForTimeout(600);
 const id=await d.evaluate(()=>DB.biorev[0]&&DB.biorev[0].id);
 const K=(p,i)=>p.id+'|'+S.days[i];
