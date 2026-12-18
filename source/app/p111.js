@@ -19,7 +19,7 @@
    functions are unchanged. The form engine (formHtml, formRead, qCtrl) is
    extended here, so the public forms show the same. No SQL.
    ===================================================================== */
-const FE_ROUTES=new Set(["fbedit","pfedit","rgedit","tfedit","sfedit"]);
+const FE_ROUTES=new Set(["fbedit","pfedit","rgedit","tfedit","sfedit","xqedit"]);
 const FE_TYPES=[["short","Short answer"],["para","Paragraph"],["mc","Multiple choice"],["cb","Checkboxes"],["dd","Dropdown"],["yn","Yes / No"],["scale","Rating scale"],["grid","Rating grid (several statements, one scale)"],
  ["num","Number"],["date","Date"],["time","Time"],["email","Email address"],["mobile","Mobile number"],["cnic","CNIC"],["list","List, one per line"]];
 const FE_PB=[["sched","Programme schedule (sessions with times)"],["roster","Faculty table"],["items","Items to procure, with costs"]];

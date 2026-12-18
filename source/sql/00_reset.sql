@@ -94,3 +94,6 @@ drop function if exists public.dme_sf_round(text);
 drop function if exists public.dme_sf_pgts(text);
 drop function if exists public.dme_sf_pgt_ok(text);
 drop function if exists public.dme_sf_isopen(jsonb);
+drop function if exists public.dme_submit_obs_x(jsonb);
+drop function if exists public.dme_submit_pgt_x(jsonb);
+drop function if exists public.dme_x_clean(jsonb, jsonb);
