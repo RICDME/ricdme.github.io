@@ -10,6 +10,7 @@
   - `index.html`: the built app. Never edit it by hand; it is made by `source/build.py`.
   - `sw.js`, `register.html`, `check.html`, `manifest.webmanifest`, icons: copied from `source/hosting/` by the build. Change them there.
   - `config.js`: the Supabase address and publishable key. Never edit, move or delete it.
+  - Address: moving from `https://daniyal9394dme.github.io/DME/` to `https://ricdme.github.io/` (organisation `ricdme`, repository `ricdme.github.io`). The app uses only relative links, so it works at either. The old address forwards every link (path, `?…`, `#…`) with the files in `source/redirect/`, placed in a repository named `DME` in the old account; its `sw.js` removes the old service worker.
 - `source/`: everything needed to rebuild the app. Work here.
 - Backend: Supabase (Postgres plus the storage bucket `dme-uploads`). All records live in one table, `dme_records` (`coll`, `id`, `ord`, `data` jsonb, `deleted`, `updated_at`). Public forms write through security-definer functions (`dme_submit_obs` and others). Several staff use the app at once; `source/app/p13.js` merges changes (three-way merge).
 
