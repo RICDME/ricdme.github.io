@@ -29,7 +29,7 @@ for(const v of ['io','month']){await d.evaluate(v=>{UI.bioView=v;render()},v);aw
  const tag=await d.evaluate(id=>{const a=document.querySelector(`#main a[href="#pgt-${id}"]`);const t=a&&a.parentElement.querySelector('.lv-tag');return t?t.textContent:''},I.a);
  expect(/^On leave until /.test(tag),v+' view: "On leave until …" by the name')}
 await d.evaluate(()=>{UI.bioView='range';render()});await d.waitForTimeout(700);
-{const lv=await d.evaluate(id=>{const a=document.querySelector(`#main .mc-lv a[href="#pgt-${id}"]`);return a?a.closest('tr').textContent:''},I.a);
+{const lv=await d.evaluate(id=>{const a=document.querySelector(`#main .mc-lv a[href="#pgt-${id}"]`);return a?(a.closest('tr')||a.closest('.mc-lv')).textContent:''},I.a);
  expect(/leave, .* to /.test(lv),'report: the PGT on leave is listed apart under On leave, with the dates ('+lv.replace(/\s+/g,' ').slice(0,90)+')')}
 await d.evaluate(()=>{UI.bioView='month';render()});await d.waitForTimeout(500);
 const other=await d.evaluate(id=>{const a=document.querySelector(`#main a[href="#pgt-${id}"]`);return a?!a.parentElement.querySelector('.lv-tag'):true},I.w);expect(other,'no tag for a PGT at work');
