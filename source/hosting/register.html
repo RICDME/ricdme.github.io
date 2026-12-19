@@ -3,6 +3,7 @@
 <!-- Supabase settings live in config.js, next to this file -->
 <script src="config.js"></script>
 <script src="net.js"></script>
+<script src="xform.js"></script>
 <title>RIC PGT Registration</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Source+Sans+3:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -358,7 +359,7 @@ ${S.mobile2?`<dt>Second mobile</dt><dd>${esc(S.mobile2)}</dd>`:""}<dt>Residence 
 <dt>Salary account</dt><dd>${esc(S.bank)||"—"}${S.account?", "+esc(S.account):""}</dd>
 <dt>Family</dt><dd>${S.family.filter(f=>f.name.trim()).map(f=>esc(f.name)+" ("+esc(f.rel)+(f.age?", "+esc(f.age):"")+")").join("<br>")||"—"}</dd>
 <dt>Documents</dt><dd>${docsNeeded().filter(d=>FILES[d.k]).length} of ${docsNeeded().length}</dd></dl>
-<label class="check"><input type="checkbox" id="ok" ${S.ok?"checked":""}><span>I hereby undertake that I have read the above information (provided by me) and I will be responsible if it is declared false or fake at any stage. I will inform the DME&T office of any change in my training, rotation or contact details.</span></label>
+${xqHtml()}<label class="check"><input type="checkbox" id="ok" ${S.ok?"checked":""}><span>I hereby undertake that I have read the above information (provided by me) and I will be responsible if it is declared false or fake at any stage. I will inform the DME&T office of any change in my training, rotation or contact details.</span></label>
 <button class="btn primary" data-act="submit" ${miss.length||!S.ok?"disabled":""} style="justify-self:start">Submit registration</button></section>`}
 
 function vDone(){return`<section class="card"><h2>Registration received</h2>
@@ -373,6 +374,12 @@ ${LIVE?"":`<div class="note warn">Prototype: nothing was sent. In the live versi
 
 
 /* ---------- live: lists from the DME&T database, submission to Supabase ---------- */
+/* questions the DME&T office added to this form (Settings → Online forms; xform.js draws them) */
+const XQ=()=>window.XF&&FORMC&&Array.isArray(FORMC.xq)?FORMC.xq.filter(q=>q&&q.k&&!["sched","roster","items"].includes(q.type)):[];
+if(window.XF){XF.tokens["@specs"]=()=>SPECS;XF.tokens["@faculty"]=()=>[...new Set(SUP.map(f=>f.n))];if(!document.getElementById("xf-css"))document.head.insertAdjacentHTML("beforeend",`<style id="xf-css">${XF.css}</style>`)}
+function xqHtml(){const q=XQ();if(!q.length)return"";return`<div class="xf-box" id="xf"><h3 style="margin:8px 0 0">More questions</h3>${XF.html(q,S.x||{},"x_")}<span class="err" id="xf-e" role="alert"></span></div>`}
+function xqRead(show){const q=XQ(),el=document.getElementById("xf");if(!q.length||!el)return{vals:{},missing:[]};XF.show(el);const r=XF.read(el,q,"x_");S.x=r.vals;save();
+ if(show){const e=document.getElementById("xf-e");e.textContent=r.missing.length?"Please answer: "+r.missing.slice(0,4).join("; ")+(r.missing.length>4?` and ${r.missing.length-4} more`:""):"";if(r.missing.length)e.scrollIntoView({block:"center"})}return r}
 let FORMC=null;const formClosed=()=>FORMC&&(FORMC.open===false||(FORMC.close&&FORMC.close<iso(new Date())));
 const SUPA=(window.DME_SUPABASE&&window.DME_SUPABASE.url&&window.DME_SUPABASE.anonKey)?window.DME_SUPABASE:null,LIVE=!!SUPA;let SB=null;
 /* second address (net.js) when the network blocks Supabase; same rules as the app (p80.js) */
@@ -400,8 +407,12 @@ async function liveSubmit(b){b.disabled=true;const old=b.textContent;b.textConte
   for(const d of docsNeeded()){const f=FILES[d.k];if(!f||!f.file)return fail("Attach the "+d.l.toLowerCase()+" again (files are not kept if the page was reloaded).");
    const ext=(f.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");const path=`${folder}/${d.k}.${ext}`;
    const{error}=await sb.storage.from("dme-uploads").upload(path,f.file,{contentType:f.type||undefined});if(error)return fail("A document could not be uploaded. Check the connection and try again.");docs[d.k]=path}
-  b.textContent="Sending…";const p={...S,docs,sup:S.sup==="other"?"":S.sup,supOther:S.sup==="other"?S.supOther:"",bio:bioOf()};delete p.done;delete p.step;delete p.ok;delete p.family;
-  const{data,error}=await sb.rpc("dme_submit_pgt",{p});if(error||!data)return fail("Could not send. Check the connection and try again.");
+  b.textContent="Sending…";const p={...S,docs,sup:S.sup==="other"?"":S.sup,supOther:S.sup==="other"?S.supOther:"",bio:bioOf()};delete p.done;delete p.step;delete p.ok;delete p.family;delete p.x;
+  const xr=XQ().length?xqRead(false):null;let data,error;
+  if(xr&&Object.values(xr.vals).some(v=>v!==""&&!(Array.isArray(v)&&!v.length))){({data,error}=await sb.rpc("dme_submit_pgt_x",{p:{...p,x:xr.vals}}));
+   if(error&&/dme_submit_pgt_x|PGRST202|function/i.test((error.code||"")+" "+(error.message||"")))({data,error}=await sb.rpc("dme_submit_pgt",{p}))}  // 26 not run yet: send without the added answers
+  else({data,error}=await sb.rpc("dme_submit_pgt",{p}));
+  if(error||!data)return fail("Could not send. Check the connection and try again.");
   if(data.error)return fail(data.error==="duplicate"?"A registration with this CNIC already exists. Contact the DME&T office.":data.error==="closed"?"Online registration has just closed. Contact the DME&T office.":"Some details are missing or not valid. Check each step.");
   S.done={ref:data.ref,at:new Date().toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})};save();render()}catch(e){fail("Could not send. Check the connection and try again.")}}
 function bioOf(){return{dob:S.dob,marital:S.marital,religion:S.religion.trim(),sect:S.sect.trim(),passport:S.passport.replace(/\s/g,"").toUpperCase(),otherNat:S.otherNat.trim(),resNo:S.resNo.trim(),
@@ -425,6 +436,8 @@ app.addEventListener("input",e=>{const fm=e.target.dataset.fam;if(fm&&e.target.t
  const k=e.target.dataset.k;if(!k||e.target.tagName==="SELECT")return;let v=e.target.value;
  if(k==="cnic"){v=fmtCnic(v);e.target.value=v}if(k==="mobile"||k==="mobile2"){v=fmtMob(v);e.target.value=v}
  S[k]=v;save();if(touched.has(k)){const er=errOf(k);e.target.setAttribute("aria-invalid",!!er);document.getElementById(k+"-e").textContent=er}});
+app.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("#xf"))xqRead(false)});
+app.addEventListener("change",e=>{if(e.target.closest&&e.target.closest("#xf"))xqRead(false)},true);
 app.addEventListener("focusout",e=>{const k=e.target.dataset.k;if(!k||!RULES[k])return;touched.add(k);const er=errOf(k);e.target.setAttribute("aria-invalid",!!er);const el=document.getElementById(k+"-e");if(el)el.textContent=er});
 app.addEventListener("change",e=>{const t=e.target;
  if(t.id==="ok"){S.ok=t.checked;save();render();return}
@@ -449,7 +462,7 @@ app.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return
  if(b.dataset.famdel!=null){S.family.splice(+b.dataset.famdel,1);save();const y=window.scrollY;render();window.scrollTo(0,y);return}
  if(b.dataset.act==="biopdf")return bioDownload(b);
  if(b.dataset.duty){S.duty=b.dataset.duty;touched.add("duty");save();const y=window.scrollY;render();window.scrollTo(0,y);return}
- if(b.dataset.act==="submit"){if(LIVE)return liveSubmit(b);S.done={ref:"REG-"+Math.random().toString(16).slice(2,10).toUpperCase(),at:new Date().toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})};save();render();return}
+ if(b.dataset.act==="submit"){if(XQ().length&&xqRead(true).missing.length)return;if(LIVE)return liveSubmit(b);S.done={ref:"REG-"+Math.random().toString(16).slice(2,10).toUpperCase(),at:new Date().toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})};save();render();return}
  if(b.dataset.act==="reset"){S=blank();for(const k in FILES)delete FILES[k];touched=new Set();save();render()}});
 document.getElementById("back").onclick=()=>{if(S.step>0){S.step--;save();render()}};
 document.getElementById("next").onclick=()=>{STEPF[S.step].forEach(k=>touched.add(k));if(S.step===FAM)touched.add("family");
