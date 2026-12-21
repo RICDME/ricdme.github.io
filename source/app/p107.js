@@ -32,7 +32,7 @@ function wspSigs(w,ks,nm){ks=ks||[];nm=nm||{};const C=(DB.certCfg&&DB.certCfg.si
 /* ---------- the document ---------- */
 function wspDraw(w,o){o=o||{};const{jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",format:"a4"}),W=210,H=297,M=16,CW=W-2*M,BOT=H-18;
  const V=wspVals(w,o.ver)||{},qs=(w.pfq||[]).filter(q=>q&&q.k&&q.type!=="section"),title=wspNoOther(V.title||w.title||"Workshop");
- const T=(t,x,y,q={})=>{d.setFont(q.f||"helvetica",q.b&&q.i?"bolditalic":q.b?"bold":q.i?"italic":"normal");d.setFontSize(q.s||9.5);d.setTextColor(...(q.c||WSP_INK));d.text(t,x,y,{align:q.a||"left",charSpace:q.cs||0,maxWidth:q.w})};
+ const T=(t,x,y,q={})=>{d.setFont(q.f||"helvetica",q.b&&q.i?"bolditalic":q.b?"bold":q.i?"italic":"normal");d.setFontSize(q.s||9.5);d.setTextColor(...(q.c||WSP_INK));if(q.cs&&q.a==="center"&&typeof t==="string"){d.text(t,x-(d.getTextWidth(t)+q.cs*(t.length-1))/2,y,{charSpace:q.cs});return}d.text(t,x,y,{align:q.a||"left",charSpace:q.cs||0,maxWidth:q.w})};
  const wrap=(t,w0,s,b)=>{d.setFont("helvetica",b?"bold":"normal");d.setFontSize(s||9.5);return d.splitTextToSize(String(t??""),w0)};
  const ric=document.querySelector('img[alt="RIC logo"]')?.src;let y=0,pg=1;
  const head=()=>{if(ric&&ric.startsWith("data:"))try{d.addImage(ric,"JPEG",M,9,22,22)}catch(e){}
