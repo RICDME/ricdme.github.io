@@ -4,7 +4,7 @@
    the proposal in p107): key facts, a summary paragraph written from the
    records, the workshop details and learning objectives, every faculty
    member (course director, academic focal person, the proposal's faculty
-   list, facilitators named in the schedule, faculty added for certificates)
+   list only; the schedule adds the sessions each of them took)
    with designation, institution, role and the sessions they took, the
    programme delivered, participation and who attended, feedback, the
    financial statement, the Director's remarks (w.wrpNote) and the
@@ -28,9 +28,8 @@ function wrpFaculty(w){const V=wspVals(w)||{},qs=w.pfq||[],L=[];
   if(pbIsLegacy(v))v.forEach(s=>add({name:String(s).split(",")[0],soft:1,role:"Facilitator"}));
   else pbRoster(v).forEach(r=>add({name:r.name,desig:r.desig,inst:r.inst,role:r.role||"Facilitator",soft:!r.role}))});
  qs.filter(q=>q&&q.type==="sched").forEach(q=>{const v=V[q.k];if(!Array.isArray(v)||pbIsLegacy(v))return;
-  pbSched(v).forEach(r=>{const t=pbT(r.type);if(t.brk||!r.by)return;const p=add({name:r.by,role:["lecture","panel"].includes(r.type)?"Speaker":"Facilitator",soft:1});
+  pbSched(v).forEach(r=>{const t=pbT(r.type);if(t.brk||!r.by)return;const p=L.find(x=>x.k===wrpKey(wspNoOther(r.by)));
    if(p&&r.topic&&!p.sessions.includes(r.topic))p.sessions.push(r.topic)})});
- ((w.cert&&w.cert.extra)||[]).filter(x=>x&&x.group==="faculty").forEach(x=>add({name:x.name,role:x.role||"Facilitator",soft:1}));
  /* RIC faculty from the faculty list: fill in a missing designation */
  L.forEach(p=>{if(!p.desig){const f=(DB.faculty||[]).find(f=>(wrpKey(typeof facName==="function"?facName(f):f.name)===p.k||wrpKey(f.name)===p.k));if(f&&f.desig)p.desig=f.desig;if(f&&!p.inst)p.inst=PB_RIC}});
  return L.sort((a,b)=>(Math.min(...a.roles.map(r=>WRP_ROLE[r]||9),9))-(Math.min(...b.roles.map(r=>WRP_ROLE[r]||9),9)))}

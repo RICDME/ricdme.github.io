@@ -19,13 +19,13 @@ const w=await d.evaluate(()=>{const w=DB.workshops.find(x=>x.proposal&&x.stage>=
  w.proposal.final[f.k]=[{name:"Dr. Made-up Lecturer",desig:"Associate Professor",inst:"Rawalpindi Institute of Cardiology",role:"Lecturer / speaker"},{name:"Dr. Made-up Visitor",desig:"Professor",inst:"Made-up Medical College",role:"Station facilitator"}];
  w.proposal.final[s.k]=[{day:1,type:"lecture",start:"09:00",end:"09:30",topic:"Made-up opening lecture",by:"Dr. Made-up Lecturer"},{day:1,type:"break",start:"09:30",end:"09:45"},{day:1,type:"hands",start:"09:45",end:"11:00",topic:"Made-up skills station",by:"Dr. Made-up Schedule Only"}];
  w.proposal.final.director="Dr. Made-up Course Director";w.director="Dr. Made-up Course Director";w.proposal.final.focal="Dr. Made-up Focal";w.focal="Dr. Made-up Focal";
- certOf(w).extra.push({name:"Dr. Made-up Cert Faculty",group:"faculty",role:"Moderator"});const fn=DB.faculty[0];w.proposal.final[s.k].push({day:1,type:"hands",start:"11:00",end:"11:30",topic:"Made-up second station",by:facName(fn)});delete w.wrpNote;persist();return{id:w.id,fac:facName(fn),desig:fn.desig}});
+ certOf(w).extra.push({name:"Dr. Made-up Cert Faculty",group:"faculty",role:"Moderator"});const fn=DB.faculty[0];w.proposal.final[s.k].push({day:1,type:"hands",start:"11:00",end:"11:30",topic:"Made-up second station",by:facName(fn)});w.proposal.final[f.k].push({name:facName(fn),desig:"",inst:"",role:"Station facilitator"});delete w.wrpNote;persist();return{id:w.id,fac:facName(fn),desig:fn.desig}});
 // the list of faculty
 const F=await d.evaluate(id=>wrpFaculty(DB.workshops.find(x=>x.id===id)).map(p=>p.name+'|'+p.roles.join(',')+'|'+p.sessions.join(',')),w.id);
 expect(F[0].startsWith('Dr. Made-up Course Director|Course director')&&F[1].startsWith('Dr. Made-up Focal|Academic focal person'),'course director first, then the focal person');
 expect(F.some(x=>/^Dr. Made-up Lecturer\|Lecturer \/ speaker\|Made-up opening lecture/.test(x)),'faculty from the proposal with the session they took');
-expect(F.some(x=>/^Dr. Made-up Schedule Only\|Facilitator\|Made-up skills station/.test(x)),'a facilitator named only in the schedule');
-expect(F.some(x=>/^Dr. Made-up Cert Faculty\|Moderator/.test(x))&&F.filter(x=>/Made-up Lecturer/.test(x)).length===1,'faculty added for certificates; nobody twice');
+expect(!F.some(x=>/Made-up Schedule Only/.test(x)),'a name only in the schedule is not listed (proposal faculty list only)');
+expect(!F.some(x=>/Made-up Cert Faculty/.test(x))&&F.filter(x=>/Made-up Lecturer/.test(x)).length===1,'faculty added for certificates are not listed; nobody twice');
 const ric=await d.evaluate(([id,fn])=>{const p=wrpFaculty(DB.workshops.find(x=>x.id===id)).find(p=>p.name===fn);return p&&wrpInst(p)+'|'+p.desig},[w.id,w.fac]);
 expect(ric==='RIC|'+w.desig,'RIC faculty from the faculty list: RIC and their designation ('+ric+')');
 expect(await d.evaluate(()=>wrpFacLine([{inst:PB_RIC},{inst:PB_RIC},{inst:'Made-up College'}]))==='3 faculty members (2 from RIC, 1 from another institution)'&&await d.evaluate(()=>wrpFacLine([{inst:PB_RIC},{inst:''}]))==='2 faculty members','faculty count line (split only when every institution is known)');
@@ -48,7 +48,7 @@ const fn=x.suggestedFilename();await x.saveAs(OUT+'ws-report.pdf');expect(/^Work
 let t=txt(OUT+'ws-report.pdf');
 if(t){expect(/RAWALPINDI INSTITUTE OF CARDIOLOGY/.test(t)&&/Department of Medical Education and Training/.test(t)&&/POST-WORKSHOP REPORT/.test(t)&&/Final report/.test(t),'letterhead and title');
  expect(/SUMMARY/.test(t)&&/was held on/.test(t)&&/\d+ faculty members took part/.test(t.replace(/\s+/g,' ')),'summary paragraph with the faculty count');
- expect(/FACULTY AND FACILITATORS/.test(t)&&['Made-up Course Director','Made-up Focal','Made-up Lecturer','Made-up Visitor','Made-up Schedule Only','Made-up Cert Faculty'].every(n=>t.includes(n)),'every faculty member in the PDF');
+ expect(/FACULTY AND FACILITATORS/.test(t)&&['Made-up Course Director','Made-up Focal','Made-up Lecturer','Made-up Visitor'].every(n=>t.includes(n))&&!t.includes('Made-up Cert Faculty'),'the proposal\'s faculty in the PDF, not those added for certificates');
  expect(/Designation/.test(t)&&/Associate Professor/.test(t)&&/Made-up Medical/.test(t)&&/Sessions/.test(t),'faculty table with designation, institution and sessions');
  expect(/PROGRAMME DELIVERED/.test(t)&&/Made-up opening lecture/.test(t),'programme delivered');
  expect(/PARTICIPATION/.test(t)&&/Attended/.test(t)&&/Certificates issued/.test(t),'participation');
