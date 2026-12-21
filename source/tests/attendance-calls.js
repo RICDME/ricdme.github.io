@@ -69,7 +69,8 @@ expect(html.includes(S.a.name)&&!html.includes(S.e.name),'"Print" on a departmen
 // the daily report: the 8th, A's third absence
 await d.evaluate(D=>{brevSpecs().forEach(s=>{const r=brdFind(s,D)||brdMake(s,D);brdApply(r)});UI.brD=D;location.hash='#bio';UI.bioView='week';UI.xsDep='';render()},S.days[7]);await d.waitForTimeout(900);await d.evaluate(()=>render());await d.waitForTimeout(500);
 expect(!!(await d.$('#brd-rep #dms')),'daily report panel: the report for the MS is shown');
-let tl=await txt('#brd-rep .dms-tiles');expect(/1absent/.test(tl.replace(/\s/g,'')),'tiles: 1 absent ('+tl+')');
+let tl=await txt('#brd-rep .dms-tiles');expect(/1 25% ?absent/.test(tl)&&/3 75% ?present on time/.test(tl)&&/0 0% ?late/.test(tl),'tiles with percentages: 3 (75%) on time, 0 (0%) late, 1 (25%) absent ('+tl+')');
+let pl=await txt('#brd-rep #dms-pcl');expect(/Of 4 PGTs on duty: 75% present \(75% on time, 0% late\) and 25% absent/.test(pl),'the line under the tiles: '+pl);
 let da=await txt('#brd-rep #dms-abs');
 expect(da.includes(S.a.name)&&da.includes(S.spec)&&/3 \(3, 5, 8\)/.test(da)&&/3 or more/.test(da),'1. absent that day: A, department, absences this month 3 (3, 5, 8), flagged: '+da);
 expect(/1\. Absent without leave · 1 PGT · call for an explanation/.test(await txt('#brd-rep .dms-a h3')),'heading: absent without leave, call for an explanation');
