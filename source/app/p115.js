@@ -34,8 +34,10 @@ const dmsPct=(x)=>{const b=x.ok+x.late+x.abs;return b?Math.round((x.ok+x.late)/b
 
 function dmsBlock(D,G,M,pr){const{A,L,oth,S,T,c}=dmsData(D,G,M),day=d=>+d.slice(8);
  const nm=p=>pr?`Dr. ${esc(p.name)}`:`<a href="#pgt-${p.id}">Dr. ${esc(p.name)}</a>`;
- const tile=(v,l,cls)=>`<div class="dms-tile ${cls||""}"><b>${v}</b><span>${l}</span></div>`;
- const tiles=`<div class="dms-tiles">${tile(T.n,"PGTs")}${tile(T.ok,"present on time","ok")}${tile(T.late,"late",T.late?"warn":"")}${tile(T.abs,"absent",T.abs?"bad":"")}${tile(T.lv,"on leave")}${tile(T.oth,"post-call or excused")}</div>`;
+ const duty=T.ok+T.late+T.abs,pc=v=>duty?Math.round(v/duty*100)+"%":"—";
+ const tile=(v,l,cls,p)=>`<div class="dms-tile ${cls||""}"><b>${v}${p?` <i class="dms-pc">${p}</i>`:""}</b><span>${l}</span></div>`;
+ const tiles=`<div class="dms-tiles">${tile(T.n,"PGTs")}${tile(T.ok,"present on time","ok",pc(T.ok))}${tile(T.late,"late",T.late?"warn":"",pc(T.late))}${tile(T.abs,"absent",T.abs?"bad":"",pc(T.abs))}${tile(T.lv,"on leave")}${tile(T.oth,"post-call or excused")}</div>
+  <p class="dms-pcl" id="dms-pcl">${duty?`Of <b>${duty}</b> PGT${duty===1?"":"s"} on duty: <b>${pc(T.ok+T.late)} present</b> (${pc(T.ok)} on time, ${pc(T.late)} late) and <b>${pc(T.abs)} absent</b>. PGTs on leave, post-call or excused are not counted in these percentages.`:"No PGTs on duty this day."}</p>`;
  const absT=A.length?`<div class="tblwrap"><table id="dms-abs"><thead><tr><th class="num">No.</th><th>Name</th><th>Department</th><th>Programme</th><th>Supervisor</th><th>Mobile</th><th>Department's review</th><th class="num">Absences this month</th></tr></thead><tbody>
   ${A.map(({o,s,ab},i)=>{const I=dmsInfo(o.p),k=ab.length,hi=k>=c.abs;return`<tr${hi?' class="dms-hi"':""}><td class="num">${i+1}</td><td><b>${nm(o.p)}</b></td><td>${esc(s)}</td><td>${esc(I.prog)||"—"}</td><td>${esc(I.sup)||"—"}</td><td class="nowrap">${esc(I.mob)||"—"}</td><td>${o.abs.some(x=>x.c)?"Absent, confirmed by the department":"Not confirmed by the department"}</td><td class="num"><b>${k||1}</b>${k>1?` <span class="subt">(${ab.map(a=>day(a.d)).join(", ")})</span>`:""}${hi?` <span class="dms-tag">${c.abs} or more</span>`:""}</td></tr>`}).join("")}</tbody></table></div>`
   :`<p class="dms-none">No PGT was absent without leave.</p>`;
@@ -56,7 +58,7 @@ function dmsBlock(D,G,M,pr){const{A,L,oth,S,T,c}=dmsData(D,G,M),day=d=>+d.slice(
 {const _x=xsTopHtml;xsTopHtml=function(G,M,o){if(!o||!o.day)return _x.apply(this,arguments);try{return dmsBlock(o.day,G,M,!!o.pr)}catch(e){console.error(e);return _x.apply(this,arguments)}}}
 
 const DMS_CSS=`body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.dms{display:block}.dms-tiles{display:flex;gap:0;border:1.5px solid #333;margin:4px 0 8px}.dms-tile{flex:1;padding:5px 8px;border-left:1px solid #bbb}.dms-tile:first-child{border-left:0}
-.dms-tile b{display:block;font-size:18px;line-height:1.1}.dms-tile span{font-size:9.5px;color:#444}.dms-tile.bad b{color:#a40000}.dms-tile.warn b{color:#8a5a00}.dms-tile.ok b{color:#1d6b33}
+.dms-tile b{display:block;font-size:18px;line-height:1.1}.dms-tile span{font-size:9.5px;color:#444}.dms-tile.bad b{color:#a40000}.dms-tile.warn b{color:#8a5a00}.dms-tile.ok b{color:#1d6b33}.dms-pc{font-style:normal;font-size:12px;font-weight:700}.dms-pcl{font-size:10.5px;margin:-4px 0 6px}
 .dms-sec h3{font-size:12.5px;margin:10px 0 4px;padding:3px 6px;border:0;color:#fff;background:#6d1f2b}.dms-a h3{background:#a40000}.dms-l h3{background:#8a5a00}.dms-s h3{background:#333}
 #dms-abs td,#dms-late td{font-size:10.5px}tr.dms-hi td{background:#fde8e8}.dms-tag{font-size:9px;font-weight:700;color:#a40000;white-space:nowrap;border:1px solid #a40000;padding:0 3px;margin-left:3px}
 .nowrap{white-space:nowrap}.dms-none{font-weight:600;margin:3px 0 6px}.dms-oth,.dms-note{font-size:9.5px}.for{font-weight:700;margin:2px 0}.sig{margin-top:22px;display:flex;justify-content:flex-end}.sig div{text-align:center;border-top:1px solid #333;padding-top:2px;min-width:62mm;font-size:10px}
@@ -88,5 +90,5 @@ if(!document.getElementById("p115-css"))document.head.insertAdjacentHTML("before
 .dms-tile b{font-size:22px;font-family:var(--f-display)}.dms-tile span{color:var(--muted);font-size:12.5px}.dms-tile.bad b{color:var(--bad)}.dms-tile.warn b{color:var(--warn)}.dms-tile.ok b{color:var(--ok)}
 .dms-sec{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.dms-sec h3{margin:0;font-size:15px}.dms-a h3{color:var(--bad)}.dms-l h3{color:var(--warn)}
 tr.dms-hi td{background:var(--bad-soft)}.dms-tag{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:var(--bad);white-space:nowrap}
-.dms-none{margin:0;font-weight:600}.dms-oth,.dms-note{margin:0}.nowrap{white-space:nowrap}
+.dms-none{margin:0;font-weight:600}.dms-pc{font-style:normal;font-size:14px;font-weight:700;margin-left:4px}.dms-pcl{margin:0}.dms-oth,.dms-note{margin:0}.nowrap{white-space:nowrap}
 </style>`);
