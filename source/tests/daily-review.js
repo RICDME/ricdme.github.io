@@ -10,7 +10,7 @@ for(const[k,v] of Object.entries(R))await ctx.route('**/'+k,r=>r.fulfill({path:N
 await ctx.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
 const d=await ctx.newPage();const errs=[];d.on('pageerror',e=>{errs.push(e.message);console.log('ERR',e.message,(e.stack||'').slice(0,200))});await d.goto(U);await d.waitForTimeout(1200);
 /* yesterday: A and B no punch (absent), C on time, E late; no off days or holidays */
-const S=await d.evaluate(()=>{const D=bioAdd(iso(TODAY),-1),ok=p=>!bioWhy(p,D);const by={};surPop().filter(ok).forEach(p=>{(by[p.spec]=by[p.spec]||[]).push(p)});
+const S=await d.evaluate(()=>{const D=bioAdd(iso(TODAY),-1);DB.settings.bio={...(DB.settings.bio||{}),off:[]};DB.settings.bioHol=[];const ok=p=>!bioWhy(p,D);const by={};surPop().filter(ok).forEach(p=>{(by[p.spec]=by[p.spec]||[]).push(p)});
  const spec=Object.keys(by).find(s=>by[s].length>=4),[a,bb,c,e]=by[spec];DB.pgts.forEach(p=>{p.bioNo=''});a.bioNo='961';bb.bioNo='962';c.bioNo='963';e.bioNo='964';
  DB.bioex=[];DB.bioduty=[];DB.biorev=[];DB.settings.bio={...(DB.settings.bio||{}),off:[],mc:{start:'08:00',grace:10},brd:{from:bioAdd(D,-7)}};DB.settings.bioHol=[];
  DB.settings.bioFocal={[spec]:{name:'Dr. Focal Madeup',mobile:'03001234567'}};
