@@ -30,17 +30,19 @@ expect(tabs.indexOf('trend')===tabs.indexOf('week')+1,'Trends tab right after Da
 await d.click('.att-tabs [data-bioview="trend"]');await d.waitForTimeout(800);
 expect(await d.isVisible('#tr-f')&&await d.isVisible('#tr-t')&&await d.isVisible('#tr-by')&&(await d.$$('[data-trq]')).length===6,'date boxes, Show by, and quick ranges (with All)');
 await open(S.days[0],S.days[13]);
-// 3 PGTs x 14 days = 42 duty days; 3 absent, 4 late, 35 on time
+// 3 PGTs x 14 days = 42; 3 absent, 4 late, 35 on time
 const tl=await txt('#tr-tiles');
-expect(/14working days · 42 PGT duty days/.test(tl)&&/83\.3%on time · 35/.test(tl)&&/9\.5%late · 4/.test(tl)&&/7\.1%absent · 3/.test(tl),'key figures: 42 duty days, 83.3% on time, 9.5% late, 7.1% absent: '+tl);
+expect(/^14working days83/.test(tl)&&!/duty days/.test(tl)&&/83\.3%on time · 35/.test(tl)&&/9\.5%late · 4/.test(tl)&&/7\.1%absent · 3/.test(tl),'key figures: 14 working days (no duty days), 83.3% on time, 9.5% late, 7.1% absent: '+tl);
 let rows=await d.$$eval('#tr-tbl tbody tr',r=>r.map(x=>[...x.cells].map(c=>c.textContent.trim())));
-expect(rows.length===15&&rows[1][5]==='1'&&rows[9][4]==='1'&&rows[14][0]==='All','by day (14 days, best fit): one row a day and an All row');
+expect(rows.length===15&&rows[1][4]==='1'&&rows[9][3]==='1'&&rows[0].length===10&&rows[14][0]==='All','by day (14 days, best fit): one row a day and an All row');
 // first half 1-7 Nov: 21 duty days, 3 absent (14.3%), 0 late; second half 8-14 Nov: 0 absent, 4 late (19.0%)
 expect(/First half \(\d+ \w+ \d{4} to \d+ \w+ \d{4}\) against second half/.test(await txt('#tr-sum'))&&/Absence 14\.3% → 0\.0%, down 14\.3 points\. Late arrivals 0\.0% → 19\.0%, up 19\.0 points/.test(await txt('#tr-sum')),'summary compares the first half with the second: '+(await txt('#tr-sum')).slice(0,330));
 expect(/▼ 14\.3 points, first half to second half/.test(await txt('#tr-tiles')),'absent tile: down 14.3 points');
 expect((await d.$$('#tr svg.tr-svg')).length===2&&(await d.$$('#tr svg rect.tr-seg title')).length>0,'two charts with hover titles');
 const dep=await d.$$eval('#tr-dep tbody tr',r=>r.map(x=>x.cells[0].textContent.trim()));
 expect(dep.includes(S.spec)&&dep.includes(S.spec2),'department table has both departments');
+{const r=await d.$$eval('#tr-dep tbody tr',r=>r.map(x=>[...x.cells].map(c=>c.textContent.trim())));const a=r.find(x=>x[0]===S.spec);
+ expect(a&&a[1]==='75.0%'&&a[4]==='21.4%'&&a[5]==='0.0%'&&/▼ 21\.4/.test(a[6]),'department by day: absent 21.4% in the first half, 0.0% in the second: '+(a||[]).join(' | '))}
 await d.screenshot({path:OUT+'attendance-trends.png',fullPage:true});
 // by week
 await d.selectOption('#tr-by','week');await d.waitForTimeout(500);
@@ -48,7 +50,7 @@ rows=await d.$$eval('#tr-tbl tbody tr',r=>r.map(x=>[...x.cells].map(c=>c.textCon
 expect(rows.length>=3&&rows.length<=5&&/^Week from/.test(rows[0][0])&&rows[rows.length-1][0]==='All','by week: a row per week: '+rows.map(r=>r[0]).join(' | '));
 const dTbl=await d.$$eval('#tr-dep tbody tr',r=>r.map(x=>[...x.cells].map(c=>c.textContent.trim())));
 const a1=dTbl.find(r=>r[0]===S.spec);
-expect(a1&&a1[5]!=='—'&&a1[6]!=='—','department: absent % in the first and last week: '+(a1||[]).join(' | '));
+expect(a1&&a1[4]==='0.0%'&&a1[5]==='0.0%','department by week (3 weeks: first week against last): '+(a1||[]).join(' | '));
 // one department
 await d.evaluate(s=>{UI.bioSp=s;render()},S.spec2);await d.waitForTimeout(500);
 expect(/100\.0%on time · 14/.test(await txt('#tr-tiles')),'one department (chips above): only its figures: '+await txt('#tr-tiles'));
