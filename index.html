@@ -7695,7 +7695,7 @@ setInterval(dayCheck,60000);document.addEventListener("visibilitychange",()=>{if
 {const _c=closeSheet;closeSheet=function(){_c();if(UI.dayStale){UI.dayStale=0;setTimeout(render,0)}}}
 
 /* 3 · new version available */
-const APP_BUILD="f04191609507";
+const APP_BUILD="bc5358552202";
 let VER={seen:0,shown:0};
 function verCheck(force){if(typeof LIVE==="undefined"||!LIVE||APP_BUILD.indexOf("_")===0||VER.shown)return;const t=Date.now();if(!force&&t-VER.seen<10*60000)return;VER.seen=t;
  fetch("index.html?vc="+t,{cache:"no-store"}).then(r=>r.ok?r.text():"").then(h=>{const m=h.match(/const APP_BUILD="([0-9a-f]{8,})"/);if(m&&m[1]!==APP_BUILD)verNew()}).catch(()=>{})}
@@ -14211,7 +14211,7 @@ tr.xs-hi td{background:var(--bad-soft)}.mc-late tr.xs-hi td{background:var(--war
    the proposal in p107): key facts, a summary paragraph written from the
    records, the workshop details and learning objectives, every faculty
    member (course director, academic focal person, the proposal's faculty
-   list, facilitators named in the schedule, faculty added for certificates)
+   list only; the schedule adds the sessions each of them took)
    with designation, institution, role and the sessions they took, the
    programme delivered, participation and who attended, feedback, the
    financial statement, the Director's remarks (w.wrpNote) and the
@@ -14235,9 +14235,8 @@ function wrpFaculty(w){const V=wspVals(w)||{},qs=w.pfq||[],L=[];
   if(pbIsLegacy(v))v.forEach(s=>add({name:String(s).split(",")[0],soft:1,role:"Facilitator"}));
   else pbRoster(v).forEach(r=>add({name:r.name,desig:r.desig,inst:r.inst,role:r.role||"Facilitator",soft:!r.role}))});
  qs.filter(q=>q&&q.type==="sched").forEach(q=>{const v=V[q.k];if(!Array.isArray(v)||pbIsLegacy(v))return;
-  pbSched(v).forEach(r=>{const t=pbT(r.type);if(t.brk||!r.by)return;const p=add({name:r.by,role:["lecture","panel"].includes(r.type)?"Speaker":"Facilitator",soft:1});
+  pbSched(v).forEach(r=>{const t=pbT(r.type);if(t.brk||!r.by)return;const p=L.find(x=>x.k===wrpKey(wspNoOther(r.by)));
    if(p&&r.topic&&!p.sessions.includes(r.topic))p.sessions.push(r.topic)})});
- ((w.cert&&w.cert.extra)||[]).filter(x=>x&&x.group==="faculty").forEach(x=>add({name:x.name,role:x.role||"Facilitator",soft:1}));
  /* RIC faculty from the faculty list: fill in a missing designation */
  L.forEach(p=>{if(!p.desig){const f=(DB.faculty||[]).find(f=>(wrpKey(typeof facName==="function"?facName(f):f.name)===p.k||wrpKey(f.name)===p.k));if(f&&f.desig)p.desig=f.desig;if(f&&!p.inst)p.inst=PB_RIC}});
  return L.sort((a,b)=>(Math.min(...a.roles.map(r=>WRP_ROLE[r]||9),9))-(Math.min(...b.roles.map(r=>WRP_ROLE[r]||9),9)))}
