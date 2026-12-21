@@ -68,17 +68,27 @@ html=await d.evaluate(sp=>{let out='';const o=window.open;window.open=()=>({docu
 expect(html.includes(S.a.name)&&!html.includes(S.e.name),'"Print" on a department prints that department only');
 // the daily report: the 8th, A's third absence
 await d.evaluate(D=>{brevSpecs().forEach(s=>{const r=brdFind(s,D)||brdMake(s,D);brdApply(r)});UI.brD=D;location.hash='#bio';UI.bioView='week';UI.xsDep='';render()},S.days[7]);await d.waitForTimeout(900);await d.evaluate(()=>render());await d.waitForTimeout(500);
-expect(!!(await d.$('#brd-rep #xs-top')),'daily report panel: the summary is shown');
-const dl=await txt('#brd-rep .xs-day');
-expect(dl.includes(S.a.name)&&/3rd this month/.test(dl)&&/call for an explanation/.test(dl),'absent without leave that day, to call: A, "3rd this month": '+dl);
-expect((await txt('#brd-rep #xs-abs')).includes(S.a.name),'and A in "absent 3 or more times"');
+expect(!!(await d.$('#brd-rep #dms')),'daily report panel: the report for the MS is shown');
+let tl=await txt('#brd-rep .dms-tiles');expect(/1absent/.test(tl.replace(/\s/g,'')),'tiles: 1 absent ('+tl+')');
+let da=await txt('#brd-rep #dms-abs');
+expect(da.includes(S.a.name)&&da.includes(S.spec)&&/3 \(3, 5, 8\)/.test(da)&&/3 or more/.test(da),'1. absent that day: A, department, absences this month 3 (3, 5, 8), flagged: '+da);
+expect(/1\. Absent without leave · 1 PGT · call for an explanation/.test(await txt('#brd-rep .dms-a h3')),'heading: absent without leave, call for an explanation');
+expect(/No PGT late on this day/.test(await txt('#brd-rep .dms-l')),'2. nobody late 3 or more times that day');
+let ds=await txt('#brd-rep #dms-sum');expect(ds.includes(S.spec)&&ds.includes(S.spec2)&&/All departments/.test(ds)&&!ds.includes(S.c.name),'3. department summary with numbers, no names');
 expect(await d.isVisible('#brd-rep #xs-dep'),'the daily report has the department choice too');
 html=await d.evaluate(D=>{let out='';const o=window.open;window.open=()=>({document:{write:h=>{out+=h},close:()=>{}}});try{UI.xsDep='';brdPrint(D)}finally{window.open=o}return out},S.days[7]);
-expect(/PGT daily attendance/.test(html)&&html.indexOf('id="xs-top"')>0&&html.indexOf('id="xs-top"')<html.indexOf('id="mc-sum"')&&/Absent without leave on/.test(html)&&/This month/.test(html),'daily printout: the summary first, "this month" counts in the department');
+expect(/PGT daily attendance/.test(html)&&/For: the Medical Superintendent/.test(html)&&html.indexOf('id="dms-abs"')<html.indexOf('id="dms-sum"')&&html.includes(S.a.name)&&!html.includes(S.c.name)&&!html.includes('data-mcsec'),'daily printout: absent first, then the summary; present PGTs not named');
+expect(/size:A4 landscape/.test(html)&&/Director Medical Education and Training/.test(html),'printout: landscape, signature line');
+fs.writeFileSync(OUT+'daily-ms.html',html.replace(/<script>print\(\)<\/script>/,''));
 html=await d.evaluate(([D,sp])=>{let out='';const o=window.open;window.open=()=>({document:{write:h=>{out+=h},close:()=>{}}});try{UI.xsDep=sp;brdPrint(D)}finally{window.open=o;UI.xsDep=''}return out},[S.days[7],S.spec2]);
-expect(html.includes(S.e.name)&&!html.includes(S.a.name),'daily printout for one department');
+expect(html.includes(S.spec2)&&!html.includes(S.a.name),'daily printout for one department');
 X=await d.evaluate(sp=>{UI.xsDep=sp;try{const x=EXPORTS.brd();return{file:x.file,names:x.sheets.map(s=>s.name),raw:JSON.stringify(x.sheets)}}finally{UI.xsDep=''}},S.spec);
-expect(X.file.endsWith(' - '+S.spec)&&X.names[0]==='Call for explanation'&&X.raw.includes(S.a.name)&&!X.raw.includes(S.e.name),'daily Excel for one department');
+expect(X.file.endsWith(' - '+S.spec)&&X.names.slice(0,3).join('|')==='Absent|Late 3+ times|Departments'&&X.raw.includes(S.a.name)&&!X.raw.includes(S.e.name),'daily Excel for one department: Absent, Late 3+ times, Departments first ('+X.names.join(', ')+')');
+// the 9th: B late for the 3rd time this month
+await d.evaluate(D=>{brevSpecs().forEach(s=>{const r=brdFind(s,D)||brdMake(s,D);brdApply(r)});UI.brD=D;render()},S.days[8]);await d.waitForTimeout(900);await d.evaluate(()=>render());await d.waitForTimeout(500);
+let dl2=await txt('#brd-rep #dms-late');
+expect(dl2.includes(S.b.name)&&/08:30/.test(dl2)&&/6, 7, 9/.test(dl2)&&!dl2.includes(S.a.name),'2. late that day and 3 or more times this month: B, in at 08:30, dates 6, 7, 9: '+dl2);
+expect(/No PGT was absent/.test(await txt('#brd-rep .dms-a')),'1. nobody absent on the 9th');
 // phone
 await d.setViewportSize({width:390,height:800});await open(S.days[0],S.days[11]);
 const sw=await d.evaluate(()=>{const W=document.documentElement.clientWidth;return{w:document.documentElement.scrollWidth,o:[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>W+1&&!e.closest('.tblwrap,.chips,.att-specs,.att-tabs')).slice(0,6).map(e=>e.tagName+'.'+e.className+'#'+e.id+' '+Math.round(e.getBoundingClientRect().right)).join(' | ')}});

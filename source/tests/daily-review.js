@@ -64,7 +64,7 @@ expect(!!(await d.$('[data-act="brd-print"]'))&&!!(await d.$('[data-export="brd"
 const X=await d.evaluate(()=>{const x=EXPORTS.brd();return{file:x.file,names:x.sheets.map(s=>s.name||s[0]||''),raw:JSON.stringify(x.sheets)}});
 expect(X.file.includes(S.D)&&X.raw.includes('Post-call')&&X.raw.includes(S.a.name)&&X.raw.includes(S.b.name),'Excel: the day, with a Post-call sheet and the absent PGTs');
 const html=await d.evaluate(D=>{let out='';const o=window.open;window.open=()=>({document:{write:h=>{out+=h},close:()=>{}}});try{brdPrint(D)}finally{window.open=o}return out},S.D);
-expect(/PGT daily attendance/.test(html)&&html.includes('Post-call day off (approved)')&&html.includes(S.a.name)&&html.includes(S.b.name)&&/Approval:/.test(html)&&html.includes('Dr. Focal Madeup'),'printed report: post-call (approved), absent, who answered and approved');
+expect(/PGT daily attendance/.test(html)&&/<b>1<\/b><span>post-call or excused/.test(html)&&!html.includes(S.a.name)&&html.includes(S.b.name)&&/Approved by the DME&amp;T office/.test(html)&&html.includes('Dr. Focal Madeup'),'printed report: absent PGT named, post-call counted (not named), who answered and approved');
 // open again takes the approval back
 await d.evaluate(i=>{location.hash='#brev-'+i},RV.id);await d.waitForTimeout(500);await d.click('[data-act="brd-reopen"]');await d.waitForTimeout(400);
 const back=await d.evaluate(([i,a,D])=>({ap:!!brevGet(i).applied,rec:bdRec(a,D)}),[RV.id,S.a.id,S.D]);expect(!back.ap&&!back.rec,'Open again: approval and the post-call record taken back');
