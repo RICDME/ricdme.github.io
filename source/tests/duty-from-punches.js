@@ -64,7 +64,7 @@ await d.evaluate(()=>{cdAll().Cardiology={on:false};persist()});a=await day(D0);
 await d.evaluate(()=>{cdAll().Cardiology={on:true,v2:1};persist()});
 // ---- the page
 await d.evaluate(()=>{location.hash='#bio';UI.bioView='day';UI.bioSp='';render()});await d.waitForTimeout(500);
-const tabs=await d.$$eval('.att-tabs [data-bioview]',x=>x.map(y=>y.textContent));expect(tabs.join('|')==='Day|Week|Month|Hours in hospital|Report|Daily review|Duty hours','view tabs: '+tabs.join(' | '));
+const tabs=await d.$$eval('.att-tabs [data-bioview]',x=>x.map(y=>y.textContent));expect(tabs.join('|')==='Day|Week|Month|Hours in hospital|Report|Daily review|Trends|Duty hours','view tabs: '+tabs.join(' | '));
 expect(!!(await d.$('.att-specs [data-biosp="Cardiology"] .att-tag')),'department chips; Cardiology marked auto');
 expect((await d.$$('main .head .actions > *')).length<=2&&!!(await d.$('main .head details.more-acts')),'actions in one place: Excel and More');
 await d.click('.att-specs [data-biosp="Cardiology"]');await d.evaluate(D=>{UI.bioD=D;render()},D0);await d.waitForTimeout(400);
