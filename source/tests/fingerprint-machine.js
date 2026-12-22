@@ -12,7 +12,7 @@ const d=await ctx.newPage();d.on('pageerror',e=>console.log('ERR',e.message,(e.s
 const G=await d.evaluate(()=>{const g={};NAVG.forEach(n=>(g[n[0]]=g[n[0]]||[]).push(n[1]));return g});
 expect(JSON.stringify(G['Attendance'])==='["bio","zk"]','menu: Attendance = PGT attendance, Fingerprint machine');
 expect(Object.entries(G).every(([k,v])=>v.length<=6),'no menu group longer than 6: '+Object.entries(G).map(([k,v])=>(k||'top')+' '+v.length).join(', '));
-expect(G['']&&G[''].includes('search')&&G['Visiting trainees'].join()==='rotating,observers'&&G['Quality and accreditation'].join()==='tfb,accr,induct'&&G['Office'].join()==='lockers,settings,audit','menu: Search at the top; Visiting trainees; Quality and accreditation; Office');
+expect(G['']&&G[''].includes('search')&&G['Visiting trainees'].join()==='rotating,observers'&&G['Quality and accreditation'].join()==='tfb,accr,induct'&&G['Office'].join()==='certs,lockers,settings,audit','menu: Search at the top; Visiting trainees; Quality and accreditation; Office');
 const icons=await d.evaluate(()=>['bio','zk','expol','lockers','tfb','accr','induct','observers'].map(k=>NAV_ICON[k]||''));expect(icons.every(Boolean)&&new Set(icons).size===icons.length,'each of these pages has its own menu icon');
 // made-up machine: one staff member, six PGTs, one old number nobody in the app uses
 await d.evaluate(()=>{const P=DB.pgts.filter(p=>p.reg==='Verified').slice(0,6);P.forEach((p,i)=>p.bioNo=String(11+i));DB.settings.bio=DB.settings.bio||{};DB.settings.bio.people=[{id:'a',no:'1',name:'Test Staffer',tag:'DMET',role:'Training officer'}];
