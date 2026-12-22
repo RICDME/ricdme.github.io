@@ -1,5 +1,5 @@
 /* =====================================================================
-   P117 · CERTIFICATES ISSUED (menu "Certificates", page #certs)
+   P117 · CERTIFICATES ISSUED (menu Office → "Certificates", page #certs)
    One place for every certificate the app has made, from every workshop and
    examination (`w.cert.issued`, `x.cert.issued`, written by p11 when
    certificates are made), with its serial number.
@@ -83,8 +83,8 @@ EXPORTS.certs=()=>{const L=crtFilter(crtRows());return{file:"Certificate registe
  const g=`<div class="panel flush" id="srch-certs"><h3 style="padding:14px 16px 0;margin:0">Certificates · ${L.length}</h3><div class="slist">${rows}</div>${L.length>25?`<p class="subt" style="padding:0 16px 12px">Showing 25. <a href="#certs">See all on the Certificates page</a>.</p>`:""}</div>`;
  return h.replace(/<div class="panel empty">Nothing found for[^<]*<\/div>/,"")+g}}
 
-/* menu: after Examinations (Teaching and assessment) */
-{const i=NAVG.findIndex(n=>n[1]==="exams"),j=i>=0?i:NAVG.findIndex(n=>n[1]==="workshops");if(!NAVG.some(n=>n[1]==="certs")){if(j>=0)NAVG.splice(j+1,0,[NAVG[j][0],"certs","Certificates"]);else NAVG.push(["Teaching and assessment","certs","Certificates"])}}
+/* menu: first in Office (Teaching and assessment already has 6) */
+{if(!NAVG.some(n=>n[1]==="certs")){const j=NAVG.findIndex(n=>n[0]==="Office");if(j>=0)NAVG.splice(j,0,["Office","certs","Certificates"]);else NAVG.push(["Office","certs","Certificates"])}}
 if(typeof NAV_ICON==="object"&&NAV_ICON&&typeof _ic==="function")NAV_ICON.certs=_ic('<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M7 8h10M7 11h6"/><circle cx="16" cy="16.5" r="2.6"/><path d="M14.6 18.6 14 22l2-1 2 1-.6-3.4"/>');
 if(typeof HC_LIST==="object"&&HC_LIST)HC_LIST.certs="vCerts";
 if(!document.getElementById("p117-css"))document.head.insertAdjacentHTML("beforeend",`<style id="p117-css">
