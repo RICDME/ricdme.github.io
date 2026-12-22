@@ -7695,7 +7695,7 @@ setInterval(dayCheck,60000);document.addEventListener("visibilitychange",()=>{if
 {const _c=closeSheet;closeSheet=function(){_c();if(UI.dayStale){UI.dayStale=0;setTimeout(render,0)}}}
 
 /* 3 · new version available */
-const APP_BUILD="1566a1144603";
+const APP_BUILD="ea00161b7b75";
 let VER={seen:0,shown:0};
 function verCheck(force){if(typeof LIVE==="undefined"||!LIVE||APP_BUILD.indexOf("_")===0||VER.shown)return;const t=Date.now();if(!force&&t-VER.seen<10*60000)return;VER.seen=t;
  fetch("index.html?vc="+t,{cache:"no-store"}).then(r=>r.ok?r.text():"").then(h=>{const m=h.match(/const APP_BUILD="([0-9a-f]{8,})"/);if(m&&m[1]!==APP_BUILD)verNew()}).catch(()=>{})}
@@ -15035,7 +15035,7 @@ function undoCapture(){UNDO.queued=false;if(!DB)return;if(!UNDO.snap){undoBuild(
  let ch;try{ch=undoDiff()}catch(e){return}const n=Object.keys(ch).length;
  const user=typeof uxUser==="function"?uxUser():false;
  if(n&&user&&!UNDO.restoring){UNDO.last={ch,at:Date.now()};undoOffer()}
- UNDO.restoring=false;undoBuild()}
+ UNDO.restoring=false;Object.keys(ch).forEach(k=>{const c=ch[k];if(c.now===null){delete UNDO.snap[k];delete UNDO.ix[k]}else{UNDO.snap[k]=c.now;if(!(k in UNDO.ix))UNDO.ix[k]=c.ix}})}
 function undoQueue(){if(UNDO.queued)return;UNDO.queued=true;setTimeout(undoCapture,0)}
 /* saves: SYNC.dirty on the live page, the browser's storage in the prototype */
 function undoHook(){try{if(typeof SYNC!=="undefined"&&SYNC&&typeof SYNC.dirty==="function"&&!SYNC.dirty.__undo){const _d=SYNC.dirty;SYNC.dirty=function(){undoQueue();return _d.apply(this,arguments)};SYNC.dirty.__undo=1}}catch(e){}}
