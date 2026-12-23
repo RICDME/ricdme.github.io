@@ -49,7 +49,7 @@ const docBtn=(d,label="View")=>!d?"":typeof d==="object"&&d.path?`<button class=
  const s=DB.status.find(x=>(id&&x.id===id)||(!id&&x.pid===pid&&x.date===d&&isExit(x.status)));return(s&&s.doc&&typeof s.doc==="object"&&s.doc.path?docBtn(s.doc,"Document"):"")+m})}}
 
 /* ---------- 2. full backup ---------- */
-const bkAge=()=>{const b=DB.settings&&DB.settings.lastBackup;return b&&b.at?Math.floor((TODAY-P(String(b.at).slice(0,10)))/864e5):null};
+const bkAge=()=>{const b=DB.settings&&DB.settings.lastBackup;return b&&b.at?Math.floor((TODAY-P(dDay(b.at)))/864e5):null};
 async function bkDownload(btn){if(btn)btn.disabled=true;
  try{let rows;if(LIVE&&SYNC&&SYNC.sb){toast("Collecting every record…");rows=await pullAll()}else rows=dbRows();
   const now=new Date(),stamp=iso(now)+"-"+String(now.getHours()).padStart(2,"0")+String(now.getMinutes()).padStart(2,"0");

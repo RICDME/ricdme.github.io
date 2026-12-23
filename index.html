@@ -1881,7 +1881,7 @@ const EXPORTS={
  workshops:()=>({file:`RIC workshops ${iso(TODAY)}`,sheets:[sheetFrom("Workshops",LAST.workshops.map(w=>{const F=fin(w),S=fbSummary(w);return{"Month":mLabel(w.month),"Date":w.date||"","Workshop":w.title,"Department":w.dept,"Focal person":w.focal,"Course director":w.director||w.focal,"Stage":STAGES[w.stage],"Seats":w.seats??"","Fee":w.fee??"","Registered":w.reg.registered,"Paid":w.reg.paid,"Attended":w.reg.attended,"Feedback responses":S?S.n:0,"Overall rating":S&&S.overall!=null?+S.overall.toFixed(2):"","Total income":F.totalIn,"Total expenses":F.totalOut,"Net income":F.net,"Course director share":F.dir,"DME&T fund":F.dme}}))]}),
  tasks:()=>({file:`DME&T tasks ${iso(TODAY)}`,sheets:[sheetFrom("Tasks",LAST.tasks.map(t=>({"Task":t.title,"Assigned to":t.assignee,"Due":t.due,"Priority":t.priority,"Status":t.status,"Progress %":tProg(t),"Overdue":tOverdue(t)?"Yes":"","Linked to":linkLabel(t.link),"Created":t.created,"Done on":t.doneAt||""})))]}),
  audit:()=>({file:`DME&T audit log ${iso(TODAY)}`,sheets:[sheetFrom("Audit log",DB.audit.map(a=>({"When":new Date(a.at).toLocaleString("en-GB"),"Who":a.by,"Change":a.what})))]}),
- ws:id=>{const w=DB.workshops.find(x=>x.id===id),F=fin(w),fb=w.fb||defFb();const resp=(w.fbResp||[]).map(r=>{const o={"Submitted":fbAtTxt(r.at),"Role":r.role,"Institution":r.inst||""};fb.items.forEach(i=>o[i.l]=r.r?.[i.k]??"");if(fb.conf){o["Confidence before"]=r.pre??"";o["Confidence after"]=r.post??""}if(fb.rec)o["Would recommend"]=r.rec||"";fb.open.forEach(q=>o[q.l]=r[q.k]||"");return o});
+ ws:id=>{const w=DB.workshops.find(x=>x.id===id),F=fin(w),fb=w.fb||{items:[],open:[]};const resp=(w.fbResp||[]).map(r=>{const o={"Submitted":fbAtTxt(r.at),"Role":r.role,"Institution":r.inst||""};fb.items.forEach(i=>o[i.l]=r.r?.[i.k]??"");if(fb.conf){o["Confidence before"]=r.pre??"";o["Confidence after"]=r.post??""}if(fb.rec)o["Would recommend"]=r.rec||"";fb.open.forEach(q=>o[q.l]=r[q.k]||"");return o});
   const finRows=[["Item","Category","Amount (PKR)"],["Registration fees","Income",F.fees],...(w.incomes||[]).map(x=>[x.source+(x.note?" · "+x.note:""),"Income",x.amount]),["Total income","",F.totalIn],...w.expenses.map(e=>[e.item||e.cat,e.cat,-e.amount]),["Total expenses","",-F.totalOut],["Net income","",F.net],[`Course director (${F.share}%)`,"",F.dir],[`DME&T fund (${100-F.share}%)`,"",F.dme]];
   return{file:`${w.title} ${w.date||w.month}`,sheets:[{name:"Report",rows:reportText(w,F,fbSummary(w)).split("\n").map(l=>[l])},{name:"Finance",rows:finRows},sheetFrom("Feedback responses",resp)]}},
  exam:id=>{const x=DB.exams.find(e=>e.id===id);return{file:`${x.title} ${x.session}`,sheets:[sheetFrom("Results",exCands(x).map(p=>{const m=x.marks[p.id],ab=x.absent[p.id];return{"Roll no.":x.roll?.[p.id]||"","PGT ID":p.code,"Name":"Dr. "+p.name,"Programme":p.program,"Specialty":p.spec,"Year at RIC (at exam)":examYear(x,p)?"Year "+examYear(x,p):ricLabel(p),"Marks %":ab?"":m??"","Result":ab?"Absent":m==null?"":m>=x.passMark?"Pass":"Fail"}})),sheetFrom("By specialty",exSpecs(x).map(s=>{const st=exStats(x,s);return{"Specialty":s,"Candidates":st.n,"Sat":st.sat,"Absent":st.abs,"Mean %":st.mean==null?"":+st.mean.toFixed(1),"Highest %":st.max??"","Pass rate %":st.rate??"","Focal person":x.papers[s]?.focal||"","Questions received":x.papers[s]?.recv?"Yes":"No","No. of MCQs":x.papers[s]?.mcqs??"","Answer key":x.papers[s]?.key?"Yes":"No","Moderated":x.papers[s]?.mod?"Yes":"No","Final":x.papers[s]?.final?"Yes":"No"}}))]}},
@@ -4707,7 +4707,7 @@ function bioCampaignPanel(){if(isViewer())return"";const s=bioStat();if(!s.A.len
 {const _vdc=vDataCheck;vDataCheck=function(){const h=_vdc(),i=h.indexOf("</div></div>")+12;return h.slice(0,i)+bioCampaignPanel()+h.slice(i)}}
 EXPORTS.biolinks=()=>{const s=bioStat();[...s.none,...s.sent].forEach(ensureBioToken);persist();return{file:"Bio data links",sheets:[sheetFrom("Links",[...s.none,...s.sent].map(p=>({"PGT ID":p.code,"Name":"Dr. "+p.name,"Specialty":p.spec,"Mobile":p.mobile||"","Link":bioLink(p)})))]}};
 /* the Bio data panel on each trainee's profile gets a "send link" button */
-{const _bp=bioPanel;bioPanel=function(p){const h=_bp(p);if(!h||isViewer())return h;return h.replace('<div style="display:flex;gap:6px;flex-wrap:wrap">',`<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" data-act="bio-link" data-id="${p.id}">${p.bioToken?"Send the link again":bioHas(p.bio)?"Send link to update":"Send link to fill in"}</button>`)+(p.bioToken?`<p class="subt" style="margin:8px 0 0">Link sent ${p.bioSent?fd(p.bioSent):""}; not filled in yet.</p>`:p.bioAt?`<p class="subt" style="margin:8px 0 0">Filled in by the trainee on ${fd(p.bioAt.slice(0,10))}.</p>`:"")}}
+{const _bp=bioPanel;bioPanel=function(p){const h=_bp(p);if(!h||isViewer())return h;return h.replace('<div style="display:flex;gap:6px;flex-wrap:wrap">',`<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" data-act="bio-link" data-id="${p.id}">${p.bioToken?"Send the link again":bioHas(p.bio)?"Send link to update":"Send link to fill in"}</button>`)+(p.bioToken?`<p class="subt" style="margin:8px 0 0">Link sent ${p.bioSent?fd(p.bioSent):""}; not filled in yet.</p>`:p.bioAt?`<p class="subt" style="margin:8px 0 0">Filled in by the trainee on ${fd(dDay(p.bioAt))}.</p>`:"")}}
 document.addEventListener("click",e=>{const a=e.target.closest('[data-act="bio-link"],[data-act="bio-bulk"]');if(!a)return;
  if(a.dataset.act==="bio-link"){const p=DB.pgts.find(x=>x.id===a.dataset.id);if(!p)return;ensureBioToken(p);log(`Bio data link sent to Dr. ${p.name}`,"pgt-"+p.id);persist();
   const r=recPgt(p),n=waNum(p.mobile||p.mobile2);if(!n){copyText(bioLink(p),a);toast("No mobile number on file. The link is copied; send it another way.");render();return}
@@ -5036,7 +5036,7 @@ function vStatus(){const A=surPop(),done=A.filter(p=>p.survey),sp=UI.surSp;let L
   <td>${s?esc(surLS(s.acls)):"—"}</td><td>${s?esc(surLS(s.bls)):"—"}</td><td class="wrapcell">${st?`${st.i+1>0?`<b>${st.i+1}/${st.n}</b> `:""}${esc(st.l)}${s.res.topic?`<div class="subt">${esc(s.res.topic.slice(0,80))}</div>`:""}`:"—"}</td></tr>`}).join("")||`<tr><td colspan="8" class="empty">No PGTs.</td></tr>`}
  </tbody></table></div></div>`}
 document.addEventListener("change",e=>{if(e.target.id==="sur-sp"){UI.surSp=e.target.value;render()}if(e.target.id==="sur-miss"){UI.surMiss=e.target.checked;render()}});
-EXPORTS.status=()=>({file:"RIC PGT training status",sheets:[sheetFrom("Training status",surPop().map(p=>{const s=p.survey||{},st=surStage(p.survey),R=s.res||{};const row={"PGT ID":p.code||"","Name":"Dr. "+p.name,"Specialty":p.spec,"Programme":p.program,"Year":CUR.get(p.id).year??"","Answered on":s.at?s.at.slice(0,10):"",
+EXPORTS.status=()=>({file:"RIC PGT training status",sheets:[sheetFrom("Training status",surPop().map(p=>{const s=p.survey||{},st=surStage(p.survey),R=s.res||{};const row={"PGT ID":p.code||"","Name":"Dr. "+p.name,"Specialty":p.spec,"Programme":p.program,"Year":CUR.get(p.id).year??"","Answered on":s.at?dDay(s.at):"",
   "RTMC certificate":surNoReg(p)?"Not applicable (UHS)":s.reg?(s.reg.have==="yes"?"Uploaded":"Not available"):"","Reason not available":s.reg&&s.reg.have==="no"?[s.reg.reason,s.reg.note].filter(Boolean).join(": "):"",
   "ACLS":s.acls?SUR_LS.find(x=>x[0]===s.acls.st)?.[1]||"":"","ACLS AHA certified":s.acls&&s.acls.by?(s.acls.by==="AHA"?"Yes":"No (local)"):"","ACLS certificate with them":s.acls&&s.acls.avail||"","ACLS month":s.acls&&s.acls.date||"",
   "BLS":s.bls?SUR_LS.find(x=>x[0]===s.bls.st)?.[1]||"":"","BLS AHA certified":s.bls&&s.bls.by?(s.bls.by==="AHA"?"Yes":"No (local)"):"","BLS certificate with them":s.bls&&s.bls.avail||"","BLS month":s.bls&&s.bls.date||"",
@@ -5305,7 +5305,7 @@ function omrPanel(x){if(isViewer())return"";ensureRolls(x);const specs=exAllPape
  const rows=specs.map(sp=>{const s=omrSpec(x,sp),n=exCands(x).filter(p=>exInPaper(x,p,sp)).length,k=s?omrKeyDone(s):0;
   return`<tr><td><b>${esc(sp)}</b></td><td class="num">${n}</td><td class="num">${s?s.n:"—"}</td><td>${s?s.opts===4?"A-D":"A-E":"—"}</td><td class="wrapcell subt">${s?esc(omrSecText(s)):"—"}</td>
    <td>${!s?'<span class="subt">Not set up</span>':k===s.n?'<span class="pill p-ric">Complete</span>':`<span class="pill p-pause">${k} / ${s.n}</span>`}</td>
-   <td>${s&&s.printed?`<span class="subt">${fd(s.printed.at.slice(0,10))}</span>`:""}</td>
+   <td>${s&&s.printed?`<span class="subt">${fd(dDay(s.printed.at))}</span>`:""}</td>
    <td style="white-space:nowrap"><button class="btn small ${s?"":"primary"}" data-act="omr-setup" data-sp="${esc(sp)}">${s?"Setup":"Set up"}</button>${s?`<button class="btn small" data-act="omr-key" data-sp="${esc(sp)}">Answer key</button><button class="btn small" data-act="omr-print" data-sp="${esc(sp)}">Print</button>`:""}</td></tr>`}).join("");
  const ready=specs.filter(sp=>omrSpec(x,sp)).length;
  return`<div class="panel flush" id="omr"><div class="head" style="padding:14px 16px 0"><h3 style="margin:0">OMR answer sheets</h3>${ready?`<button class="btn small" data-act="omr-printall">Print all personalised sheets</button>`:""}</div>
@@ -5976,7 +5976,7 @@ const docBtn=(d,label="View")=>!d?"":typeof d==="object"&&d.path?`<button class=
  const s=DB.status.find(x=>(id&&x.id===id)||(!id&&x.pid===pid&&x.date===d&&isExit(x.status)));return(s&&s.doc&&typeof s.doc==="object"&&s.doc.path?docBtn(s.doc,"Document"):"")+m})}}
 
 /* ---------- 2. full backup ---------- */
-const bkAge=()=>{const b=DB.settings&&DB.settings.lastBackup;return b&&b.at?Math.floor((TODAY-P(String(b.at).slice(0,10)))/864e5):null};
+const bkAge=()=>{const b=DB.settings&&DB.settings.lastBackup;return b&&b.at?Math.floor((TODAY-P(dDay(b.at)))/864e5):null};
 async function bkDownload(btn){if(btn)btn.disabled=true;
  try{let rows;if(LIVE&&SYNC&&SYNC.sb){toast("Collecting every record…");rows=await pullAll()}else rows=dbRows();
   const now=new Date(),stamp=iso(now)+"-"+String(now.getHours()).padStart(2,"0")+String(now.getMinutes()).padStart(2,"0");
@@ -7695,7 +7695,7 @@ setInterval(dayCheck,60000);document.addEventListener("visibilitychange",()=>{if
 {const _c=closeSheet;closeSheet=function(){_c();if(UI.dayStale){UI.dayStale=0;setTimeout(render,0)}}}
 
 /* 3 · new version available */
-const APP_BUILD="ea00161b7b75";
+const APP_BUILD="f424e4ac03d3";
 let VER={seen:0,shown:0};
 function verCheck(force){if(typeof LIVE==="undefined"||!LIVE||APP_BUILD.indexOf("_")===0||VER.shown)return;const t=Date.now();if(!force&&t-VER.seen<10*60000)return;VER.seen=t;
  fetch("index.html?vc="+t,{cache:"no-store"}).then(r=>r.ok?r.text():"").then(h=>{const m=h.match(/const APP_BUILD="([0-9a-f]{8,})"/);if(m&&m[1]!==APP_BUILD)verNew()}).catch(()=>{})}

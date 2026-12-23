@@ -17,7 +17,7 @@ function omrPanel(x){if(isViewer())return"";ensureRolls(x);const specs=exAllPape
  const rows=specs.map(sp=>{const s=omrSpec(x,sp),n=exCands(x).filter(p=>exInPaper(x,p,sp)).length,k=s?omrKeyDone(s):0;
   return`<tr><td><b>${esc(sp)}</b></td><td class="num">${n}</td><td class="num">${s?s.n:"—"}</td><td>${s?s.opts===4?"A-D":"A-E":"—"}</td><td class="wrapcell subt">${s?esc(omrSecText(s)):"—"}</td>
    <td>${!s?'<span class="subt">Not set up</span>':k===s.n?'<span class="pill p-ric">Complete</span>':`<span class="pill p-pause">${k} / ${s.n}</span>`}</td>
-   <td>${s&&s.printed?`<span class="subt">${fd(s.printed.at.slice(0,10))}</span>`:""}</td>
+   <td>${s&&s.printed?`<span class="subt">${fd(dDay(s.printed.at))}</span>`:""}</td>
    <td style="white-space:nowrap"><button class="btn small ${s?"":"primary"}" data-act="omr-setup" data-sp="${esc(sp)}">${s?"Setup":"Set up"}</button>${s?`<button class="btn small" data-act="omr-key" data-sp="${esc(sp)}">Answer key</button><button class="btn small" data-act="omr-print" data-sp="${esc(sp)}">Print</button>`:""}</td></tr>`}).join("");
  const ready=specs.filter(sp=>omrSpec(x,sp)).length;
  return`<div class="panel flush" id="omr"><div class="head" style="padding:14px 16px 0"><h3 style="margin:0">OMR answer sheets</h3>${ready?`<button class="btn small" data-act="omr-printall">Print all personalised sheets</button>`:""}</div>
