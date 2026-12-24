@@ -64,7 +64,7 @@ function uxCountUp(){if(typeof fxOn==="function"&&!fxOn())return;const m=documen
  L.forEach((el,i)=>{const t=el.textContent.trim(),mm=t.match(/^(\D{0,6}?)(\d{1,3}(?:,\d{3})*|\d+)(\.\d)?(%?)$/);if(!mm)return;const pre=mm[1],int=+mm[2].replace(/,/g,""),dec=mm[3]||"",suf=mm[4];if(!int&&!dec)return;
   UX.cuDone.add(el);const val=int+(dec?+dec:0),dur=700+Math.min(300,i*40),t0=performance.now()+i*30,fmt=v=>pre+(dec?v.toFixed(1):Math.round(v).toLocaleString("en-US"))+suf;
   try{el.style.setProperty("--cu-c",getComputedStyle(el).color)}catch(e){}el.classList.add("cu");el.setAttribute("data-cu",fmt(0));
-  const step=now=>{if(!el.isConnected)return;const p=Math.min(1,Math.max(0,(now-t0)/dur)),e=1-Math.pow(1-p,3);el.setAttribute("data-cu",fmt(val*e));if(p<1)requestAnimationFrame(step);else{el.classList.remove("cu");el.removeAttribute("data-cu");el.style.removeProperty("--cu-c")}};requestAnimationFrame(step)})}
+  const step=now=>{if(!el.isConnected)return;const p=Math.min(1,Math.max(0,(now-t0)/dur)),e=1-Math.pow(1-p,3);el.setAttribute("data-cu",fmt(val*e));if(p<1)requestAnimationFrame(step);else{el.classList.remove("cu");el.removeAttribute("data-cu");el.style.removeProperty("--cu-c");if(!el.getAttribute("style"))el.removeAttribute("style")}};requestAnimationFrame(step)})}
 
 /* ---------- 6. phone bar ---------- */
 const QB_MENU='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';

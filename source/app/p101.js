@@ -100,7 +100,7 @@ const DCH_BIO={k:"",at:0,v:null};
 function dchBio(){if(typeof bioMonthRows!=="function"||!DB.pgts.some(p=>p.bioNo!=null&&String(p.bioNo).trim()))return"";
  const m=iso(TODAY).slice(0,7),pm=iso(new Date(TODAY.getFullYear(),TODAY.getMonth()-1,1)).slice(0,7),from=pm+"-01",to=iso(new Date(TODAY.getFullYear(),TODAY.getMonth()+1,0));
  const mon=TODAY.toLocaleDateString("en-GB",{month:"long"});
- if(!bioHave(from,to))return BIO.err?"":dchCard("bio",`Fingerprint attendance, ${mon}`,"Loading punches…",`<p class="subt" style="margin:0">Loading punches…</p>`,"");
+ if(!bioHave(from,to))return BIO.err?"":dchCard("bio",`Fingerprint attendance, ${mon}`,"Loading punches… · days present out of duty days, excused days left out of the count",`<div class="dch-rows dch-wait" aria-hidden="true">${[...new Set(DB.pgts.filter(p=>p.bioNo!=null&&String(p.bioNo).trim()&&(CUR.get(p.id)||{}).active).map(p=>p.spec||"No specialty"))].sort().map(x=>`<span class="dch-row"><span class="dch-n">${esc(x)}</span><span class="dch-meter skel"></span><span class="dch-v">&nbsp;</span></span>`).join("")}</div>`,"");
  const key=BIO.at+"|"+iso(TODAY)+"|"+DB.pgts.length;let D;
  if(DCH_BIO.k===key&&Date.now()-DCH_BIO.at<60000)D=DCH_BIO.v;
  else{const by=new Map();bioMonthRows(m).forEach(o=>{if(o.no==null||!String(o.no).trim())return;const s=o.p.spec||"No specialty";if(!by.has(s))by.set(s,{exp:0,exc:0,pres:0,late:0,abs:0,n:0});const a=by.get(s);a.exp+=o.exp;a.exc+=o.exc;a.pres+=o.pres;a.late+=o.late;a.abs+=o.abs;a.n++});
