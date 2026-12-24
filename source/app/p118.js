@@ -81,7 +81,7 @@ function uxQbar(){const show=!!(DB&&DB.pgts)&&!!document.querySelector(".sidenav
  if(!q){q=document.createElement("nav");q.id="qbar";q.setAttribute("aria-label","Quick links");document.body.appendChild(q)}
  if(q.innerHTML!==h)q.innerHTML=h;document.body.classList.add("has-qbar")}
 /* hidden while typing on a phone (the keyboard is up) */
-document.addEventListener("focusin",e=>{if(uxPhone()&&e.target.matches&&e.target.matches("input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select"))document.body.classList.add("ux-typing")});
+document.addEventListener("focusin",e=>{if(uxPhone()&&e.target.matches&&!e.target.closest("#overlay")&&e.target.matches("input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select"))document.body.classList.add("ux-typing")});
 document.addEventListener("focusout",()=>setTimeout(()=>{const a=document.activeElement;if(!a||!a.matches||!a.matches("input,textarea,select"))document.body.classList.remove("ux-typing")},60));
 /* tapping the current page's button again goes back to the top */
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("#qbar a.qb-i[aria-current]");if(!a)return;e.preventDefault();window.scrollTo({top:0,behavior:typeof fxOn==="function"&&fxOn()?"smooth":"auto"})});
@@ -104,7 +104,7 @@ if(!document.getElementById("p118-css"))document.head.insertAdjacentHTML("before
 #actbar.on i{animation:uxBar 1.1s cubic-bezier(.45,.05,.55,.95) infinite}
 #actbar.done i{animation:none;width:100%;left:0;transition:width .3s ease}
 #actbar.done{opacity:0;transition:opacity .35s ease .1s}
-@keyframes uxBar{0%{left:-40%;width:40%}60%{width:55%}100%{left:100%;width:30%}}
+@keyframes uxBar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
 html:not(.fx) #actbar.on i{animation:none;width:100%;opacity:.7}
 /* 2. button spinner */
 .btn.is-busy{position:relative;color:transparent!important}
