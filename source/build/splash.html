@@ -1,7 +1,9 @@
 <!-- start-up screen: shown while the app loads; removed by p64.js when the first page appears -->
-<div id="splash" role="status" aria-live="polite"><style>
-#splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 38%,#fff 0%,#FBF6EE 55%,#F3E9DA 100%);transition:opacity .45s ease,visibility .45s}
+<div id="splash" role="status" aria-live="polite"><script>/* this device's light/dark and text size, before anything shows */
+try{var _p=JSON.parse(localStorage.getItem("ric-dme-prefs")||"{}"),_r=document.documentElement;if(_p.theme&&_p.theme!=="auto")_r.dataset.theme=_p.theme;if(_p.size&&_p.size!=="1")_r.style.zoom=_p.size;if(_p.density==="compact")_r.classList.add("dense")}catch(e){}</script><style>
+#splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 38%,#fff 0%,#FBF6EE 55%,#F3E9DA 100%);transition:opacity .4s ease,visibility .4s}
 #splash.out{opacity:0;visibility:hidden}
+#splash.out .sp{transform:scale(1.04);transition:transform .4s ease}
 #splash .sp{display:grid;justify-items:center;gap:14px;padding:24px;text-align:center;font-family:"Source Sans 3","Segoe UI",Roboto,Arial,sans-serif}
 #splash .sp-mark{position:relative;width:190px;height:190px;display:grid;place-items:center}
 #splash .sp-ring{position:absolute;inset:0;animation:spspin 9s linear infinite}
@@ -13,7 +15,7 @@
 #splash .sp-ecg{width:230px;height:42px}
 #splash .sp-ecg path{fill:none;stroke:#6D1F2B;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:320;stroke-dashoffset:320;animation:spdraw 1.6s ease-in-out infinite}
 #splash .sp-ecg .dot{fill:#B08D57;animation:spdot 1.6s ease-in-out infinite}
-#splash .sp-t{font:700 26px/1.1 "Source Serif 4",Georgia,serif;color:#6D1F2B;letter-spacing:.01em;opacity:0;animation:spin .7s .15s ease forwards}
+#splash .sp-t{font:700 26px/1.1 "Source Sans 3","Segoe UI",Roboto,Arial,sans-serif;color:#6D1F2B;letter-spacing:-.01em;opacity:0;animation:spin .7s .15s ease forwards}
 #splash .sp-t i{font-style:normal;color:#B08D57}
 #splash .sp-s{font-size:13.5px;color:#6E625A;max-width:300px;opacity:0;animation:spin .7s .35s ease forwards}
 #splash .sp-m{font-size:14px;color:#231A17;min-height:1.4em;opacity:0;animation:spin .6s .55s ease forwards}

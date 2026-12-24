@@ -1,17 +1,17 @@
 // RIC DME&T Office: lets the app install and open quickly. Records are never cached here;
 // they always come live from Supabase.
-const V="dme-v146";
+const V="dme-v147";
 const SHELL=["./index.html","./config.js","./net.js","./register.html","./xform.js","./manifest.webmanifest","./icon-192.png","./icon-512.png"];
-// the libraries (this site's copies and the CDN's) are kept in their own store, which an update does not empty,
+// the libraries (this site's copies and the CDN's) and the fonts are kept in their own store, which an update does not empty,
 // so after an update the app does not have to download them again on a slow network
-const LIB="dme-lib-1",LIBS=["./lib-supabase.js","./lib-qrcode.js","./lib-xlsx.js"];
+const LIB="dme-lib-1",LIBS=["./lib-supabase.js","./lib-qrcode.js","./lib-xlsx.js","./font-sans.woff2","./font-mono-400.woff2","./font-mono-500.woff2"];
 self.addEventListener("install",e=>{e.waitUntil(Promise.all([caches.open(V).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))),
  caches.open(LIB).then(c=>Promise.all(LIBS.map(u=>c.match(u).then(m=>m||c.add(u).catch(()=>{})))))]).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==LIB).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 const keep=(store,r,res)=>{if(res&&(res.ok||res.type==="opaque")){const c=res.clone();caches.open(store).then(x=>x.put(r,c))}return res};
 self.addEventListener("fetch",e=>{const r=e.request,u=new URL(r.url);
  if(r.method!=="GET"||u.hostname.endsWith("supabase.co")||u.pathname.includes("/rest/v1/")||u.pathname.includes("/auth/v1/")||u.pathname.includes("/storage/v1/")||u.pathname.includes("/functions/v1/"))return;
- const lib=u.origin!==location.origin||/\/lib-[a-z]+\.js$/.test(u.pathname);
+ const lib=u.origin!==location.origin||/\/(lib-[a-z]+\.js|font-[a-z0-9-]+\.woff2)$/.test(u.pathname);
  // libraries and fonts: the kept copy first, refreshed in the background
  if(lib){e.respondWith(caches.open(LIB).then(c=>c.match(r)).then(m=>m||caches.match(r)).then(m=>{const net=fetch(r).then(res=>keep(LIB,r,res)).catch(()=>m);return m||net}));return}
  // the app's own pages and settings: the newest from the network, but if it has not answered within 4 s the copy
