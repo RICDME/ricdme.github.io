@@ -54,3 +54,8 @@
 
 /* p102: question set buttons in the feedback question editors */
 .fq-sets{display:inline-flex;gap:6px;flex-wrap:wrap}
+/* p120: attendance days kept on the paper register; observership "bring over" menu */
+.acd.a-pp,.lg.a-pp{background:repeating-linear-gradient(135deg,var(--mute-soft) 0 4px,transparent 4px 8px);color:var(--muted);border-color:var(--line)}
+.obs-pmenu{display:inline-block;position:relative}.obs-pmenu>summary{list-style:none}.obs-pmenu>summary::-webkit-details-marker{display:none}
+.obs-adj{white-space:normal}
+#obs-pext[hidden],#obs-amtwhy[hidden]{display:none!important}
