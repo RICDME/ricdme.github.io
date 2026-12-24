@@ -19,7 +19,7 @@
    Drawings are added after each redraw (`lookDress`), before the page is
    painted (p121). No SQL.
    ===================================================================== */
-const LK={nav:null,qb:null,tab:0,tabEl:null};
+const LK={seen:new Set(),nav:null,qb:null,tab:0,tabEl:null};
 const lkHi=()=>{const h=new Date().getHours();return h<5?"Good night":h<12?"Good morning":h<17?"Good afternoon":"Good evening"};
 const lkName=()=>{const n=String(ME||"").trim(),m=n.match(/^((?:Prof\.?\s*)?Dr\.?)\s+(.+)$/i);return m?`${m[1]} ${m[2].split(/\s+/).pop()}`:n};
 const LK_ECG='<svg class="hero-ecg" viewBox="0 0 520 90" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><path d="M0 52H120l14-9 14 9h22l10 8 14-54 16 76 12-30h26l16-12 18 12h70l14-9 14 9h22l10 8 14-54 16 76 12-30h26l16-12 18 12h40"/></svg>';
@@ -34,18 +34,19 @@ function lookDress(){const m=document.getElementById("main");if(!m)return;
  m.querySelectorAll("td .pn:not([data-ini])").forEach(p=>{const td=p.parentElement;if(td.nodeName!=="TD"||td.firstElementChild!==p||(td.firstChild!==p&&String(td.firstChild.textContent).trim())){p.dataset.ini="";return}
   const n=p.textContent.trim(),i=lkIni(n);p.dataset.ini=i;if(i)p.classList.add("pav","pav"+lkHue(n))});
  m.querySelectorAll("tr[data-href^='fac-']>td:first-child:not([data-ini])").forEach(td=>{const n=td.childElementCount?"":td.textContent.trim(),i=lkIni(n);td.dataset.ini=i;if(i)td.classList.add("pav","pav"+lkHue(n))});
+ /* the menu's icon beside the page's heading */
+ const hd=m.querySelector(":scope>.head:not(.hero)"),h2=hd&&hd.querySelector("h2");if(h2&&h2.parentElement!==hd&&h2.parentElement.parentElement===hd&&!hd.querySelector(".hd-ic")){const cur=(document.querySelector('#nav a[aria-current="page"]')||{getAttribute:()=>""}).getAttribute("href"),ic=cur&&NAV_ICON[cur.slice(1)];if(ic){h2.parentElement.classList.add("hd");h2.parentElement.insertAdjacentHTML("afterbegin",`<span class="hd-ic" aria-hidden="true">${ic}</span>`)}}
  const a=[...m.querySelectorAll(".prof>.avatar:not([class*=pav])")];a.forEach(x=>{const h=x.parentElement.querySelector("h2");x.classList.add("pav"+lkHue(h?h.textContent.trim():x.textContent))})}
 {const _t=steadyTidy;steadyTidy=function(){_t();try{lookDress()}catch(e){console.warn(e)}}}
 
 /* ---------- movement ---------- */
-FX_RISE[0].transform="translateY(14px) scale(.992)";
 const LK_BARS=".dch-meter i,.gl-m i,.pbar i,.seatbar span,.dch-bar",LK_COLS=".dch-cb";
 function lookGrow(root){if(!fxOn()||!root)return;let n=0;const vis=el=>{const r=el.getBoundingClientRect();return r.width||r.height?r.top<innerHeight+300:false};
  root.querySelectorAll(LK_BARS).forEach(el=>{if(n>60||!vis(el))return;fxAnim(el,[{transform:"scaleX(0)",transformOrigin:"0 50%"},{transform:"scaleX(1)",transformOrigin:"0 50%"}],{duration:800,delay:120+Math.min(400,n++*22)})});
  root.querySelectorAll(LK_COLS).forEach((el,i)=>{if(vis(el))fxAnim(el,[{transform:"scaleY(0)",transformOrigin:"50% 100%"},{transform:"scaleY(1)",transformOrigin:"50% 100%"}],{duration:700,delay:120+i*30})})}
 const lkSplash=()=>{const s=document.getElementById("splash");return!!(s&&!s.classList.contains("out"))};
 {let pg=null;const _r=render;render=function(){const w=UI&&route.v==="overview"&&!!document.querySelector("#main .dch-wait"),r=_r.apply(this,arguments);try{const k=route.v+"-"+(route.id||""),m=document.getElementById("main");
-  lookGlide();if(k!==pg){pg=k;if(!lkSplash())lookGrow(m)}
+  lookGlide();if(k!==pg){pg=k;if(!lkSplash()&&!LK.seen.has(k)){LK.seen.add(k);lookGrow(m)}}
   /* the punches have arrived: only their card grows in */
   else if(w){const c=m.querySelector('.dch[data-dch="bio"]');if(c&&!c.querySelector(".dch-wait")){lookGrow(c);fxAnim(c.querySelector(".dch-rows"),[{opacity:.2},{opacity:1}],{duration:420})}}
   else if(LK.tab&&Date.now()-LK.tab<900){const g=LK.tabEl;LK.tab=0;lookSwap(m,g)}}catch(e){console.warn(e)}return r}}
@@ -53,12 +54,14 @@ const lkSplash=()=>{const s=document.getElementById("splash");return!!(s&&!s.cla
 /* a tab or filter: what it changes fades in, the rest stays */
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#main .att-tabs button,#main .chips .chip,#main [data-zktab],#main .tabs button");if(!b)return;LK.tab=Date.now();LK.tabEl=[b.className.split(" ")[0],(b.parentElement.className||"").split(" ")[0],b.textContent.trim().slice(0,24)]},true);
 function lookSwap(m,g){if(!fxOn())return;const K=[...m.children].filter(c=>!c.hidden);let at=K.findIndex(c=>[...c.querySelectorAll("button,a")].some(b=>b.className.split(" ")[0]===g[0]&&b.textContent.trim().slice(0,24)===g[2]));if(at<0)return;
- const kf=[{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}];K.slice(at+1,at+7).forEach((c,i)=>fxAnim(c,kf,{duration:340,delay:i*30}));
- const own=K[at].querySelector("table tbody");if(own)fxAnim(own,[{opacity:.15},{opacity:1}],{duration:280})}
+ const kf=[{opacity:.55},{opacity:1}];K.slice(at+1,at+9).forEach(c=>fxAnim(c,kf,{duration:240,easing:"ease-out"}));
+ const own=K[at].querySelector("table tbody");if(own)fxAnim(own,[{opacity:.55},{opacity:1}],{duration:240,easing:"ease-out"})}
 /* the menu pill (and the one on the phone bar) glides from the last page to this one */
 function lookGlide(){const go=(sel,key,ax)=>{const a=document.querySelector(sel);if(!a){return}const r=a.getBoundingClientRect(),id=a.getAttribute("href"),host=a.parentElement.getBoundingClientRect(),pos={id,x:r.left-host.left,y:r.top-host.top};const was=LK[key];LK[key]=pos;if(!r.width||!was||was.id===id||!fxOn())return;
   const d=ax==="y"?`translateY(${was.y-pos.y}px)`:`translateX(${was.x-pos.x}px)`;if(Math.abs(was.y-pos.y)+Math.abs(was.x-pos.x)<2)return;
-  try{a.animate([{transform:d},{transform:"none"}],{duration:420,easing:FX_OUT,pseudoElement:"::before"})}catch(e){}};
+  try{a.animate([{transform:d},{transform:"none"}],{duration:340,easing:"cubic-bezier(.3,.8,.3,1)",pseudoElement:"::before"});
+   /* the name stays readable until the pill is behind it */
+   const ink=getComputedStyle(ax==="y"?document.body:document.querySelector("#qbar .qb-i:not([aria-current])")).color;[a,a.querySelector(".ni")].forEach(x=>x&&x.animate([{color:ink},{color:ink,offset:.3},{color:"#fff"}],{duration:300,easing:"ease-out"}))}catch(e){}};
  go('#nav a[aria-current="page"]',"nav","y");go('#qbar a.qb-i[aria-current]',"qb","x")}
 /* cards light up softly where the mouse is */
 if(window.matchMedia&&matchMedia("(hover:hover) and (pointer:fine)").matches){let q=0;document.addEventListener("pointermove",e=>{if(q||!fxOn())return;const c=e.target.closest&&e.target.closest(".kpi,.acard,.upi,.hero,.gl-t");if(!c)return;q=requestAnimationFrame(()=>{q=0;const r=c.getBoundingClientRect(),z=+document.documentElement.style.zoom||1;c.style.setProperty("--mx",Math.round((e.clientX-r.left)/z)+"px");c.style.setProperty("--my",Math.round((e.clientY-r.top)/z)+"px")})},{passive:true});

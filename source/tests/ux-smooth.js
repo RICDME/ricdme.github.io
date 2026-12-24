@@ -36,7 +36,8 @@ const sc=await d.evaluate(()=>{const w=[...document.querySelectorAll('#main .tbl
  const w2=[...document.querySelectorAll('#main .tblwrap')].find(x=>x.scrollWidth>x.clientWidth||x.scrollHeight>x.clientHeight);return [v,w2&&[w2.scrollLeft,w2.scrollTop]]});
 expect(sc&&sc[1]&&sc[1][0]===sc[0][0]&&sc[1][1]===sc[0][1],'a table keeps its scroll position on a redraw '+JSON.stringify(sc));
 await d.setViewportSize({width:1366,height:900});
-// 5: numbers count up, but the page always holds the real number
+// 5: numbers count up, but the page always holds the real number (the first time a page is opened in a visit: open the app afresh on another page)
+await d.evaluate(()=>{location.hash='#tasks'});await d.reload();await d.waitForTimeout(1700);
 await d.evaluate(()=>{location.hash='#overview'});await d.waitForTimeout(60);
 const cu=await d.evaluate(()=>{const L=[...document.querySelectorAll('#main .kpi .n.cu')];return {n:L.length,real:L.every(el=>/\d/.test(el.textContent)&&el.getAttribute('data-cu')!==null)}});
 expect(cu.n>0,'dashboard numbers count up ('+cu.n+')');expect(cu.real,'the text in the page is the real number while they move');

@@ -62,7 +62,7 @@ const ST_RELOAD=(()=>{try{return((performance.getEntriesByType("navigation")[0]|
 const stFonts=()=>{try{if(!document.fonts||!document.fonts.load)return Promise.resolve();return Promise.race([Promise.all(["400 15px","600 15px","700 15px"].map(f=>document.fonts.load(f+' "Source Sans 3"'))),new Promise(r=>setTimeout(r,900))]).catch(()=>{})}catch(e){return Promise.resolve()}};
 splashHide=function(){const s=document.getElementById("splash");if(!s||s.dataset.going)return;s.dataset.going="1";const min=ST_RELOAD?350:SPLASH_MIN,wait=Math.max(0,min-(Date.now()-(+s.dataset.at||0)));
  stFonts().then(()=>setTimeout(()=>{if(!s.dataset.going)return;steadyBack();s.classList.add("out");steadyEnter();setTimeout(()=>{if(s.dataset.going)s.remove()},450)},wait))};
-function steadyEnter(){const m=document.getElementById("main");if(!m||!fxOn())return;fxStagger([...m.children],{d:520,step:45});try{uxCountUp()}catch(e){}}
+function steadyEnter(){const m=document.getElementById("main");if(!m||!fxOn())return;fxStagger([...m.children],{d:420});try{uxCountUp()}catch(e){}}
 /* numbers wait for the start-up screen to go before they count up */
 {const _c=uxCountUp;uxCountUp=function(){const s=document.getElementById("splash");if(s&&!s.classList.contains("out"))return;return _c()}}
 /* a refresh opens the page where you were reading */

@@ -22,9 +22,10 @@ function fxOn(){const p=fxPref();if(p==="off")return false;if(p==="on")return tr
 function fxApply(){document.documentElement.classList.toggle("fx",fxOn())}
 fxApply();try{matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",fxApply)}catch(e){}
 const fxAnim=(el,kf,o)=>{try{if(el&&el.animate&&fxOn())return el.animate(kf,{easing:FX_OUT,fill:"backwards",...o})}catch(e){}return null};
-const FX_RISE=[{opacity:0,transform:"translateY(10px)"},{opacity:1,transform:"none"}];
-/* a few blocks, one after another */
-function fxStagger(L,o={}){L.slice(0,o.max||10).forEach((el,i)=>fxAnim(el,o.kf||FX_RISE,{duration:o.d||420,delay:(o.step==null?35:o.step)*i}))}
+/* never from nothing: a page that starts empty looks like a blink */
+const FX_RISE=[{opacity:.62,transform:"translateY(8px)"},{opacity:1,transform:"none"}];
+/* a few blocks, together (one after another only when a step is given) */
+function fxStagger(L,o={}){L.slice(0,o.max||14).forEach((el,i)=>fxAnim(el,o.kf||FX_RISE,{duration:o.d||300,easing:"cubic-bezier(.2,.7,.3,1)",delay:(o.step||0)*i}))}
 
 /* ---------- 1. pages ---------- */
 let FX_PAGE=null;
@@ -34,13 +35,13 @@ let FX_PAGE=null;
 /* ---------- 2. side panels and pop-ups ---------- */
 const fxKind=el=>!el||el.nodeType!==1?null:el.classList.contains("sheet")?"sheet":el.classList.contains("ntpanel")?"nt":el.classList.contains("qrfull")?"qr":el.classList.contains("scrim")?(el.classList.contains("nt-scrim")?"scrim-nt":"scrim"):"other";
 const FX_ENTER={
- sheet:[[{transform:"translateX(100%)"},{transform:"none"}],{duration:420,easing:FX_SHEET}],
+ sheet:[[{transform:"translateX(calc(100% + 26px))"},{transform:"none"}],{duration:380,easing:FX_SHEET}],
  scrim:[[{opacity:0},{opacity:1}],{duration:300,easing:"ease-out"}],
  qr:[[{opacity:0,transform:"scale(.94) translateY(8px)"},{opacity:1,transform:"none"}],{duration:320}],
  nt:[[{opacity:0,transform:"translateY(-8px) scale(.97)"},{opacity:1,transform:"none"}],{duration:240}],
  other:[[{opacity:0,transform:"scale(.97)"},{opacity:1,transform:"none"}],{duration:260}]};
 const FX_LEAVE={
- sheet:[[{transform:"none"},{transform:"translateX(100%)"}],{duration:260,easing:FX_IN}],
+ sheet:[[{transform:"none"},{transform:"translateX(calc(100% + 26px))"}],{duration:280,easing:"cubic-bezier(.4,0,.7,.2)"}],
  scrim:[[{opacity:1},{opacity:0}],{duration:240,easing:"ease-in"}],
  qr:[[{opacity:1,transform:"none"},{opacity:0,transform:"scale(.96) translateY(6px)"}],{duration:200,easing:FX_IN}],
  nt:[[{opacity:1,transform:"none"},{opacity:0,transform:"translateY(-6px) scale(.98)"}],{duration:160,easing:FX_IN}],
@@ -75,7 +76,9 @@ document.addEventListener("click",e=>{if(!fxOn())return;
  const ng=e.target.closest("#nav .ngb");if(ng){const g=ng.dataset.ng;setTimeout(()=>{const b=document.querySelector(`#nav .ngb[data-ng="${CSS.escape(g)}"]`);if(!b||b.getAttribute("aria-expanded")!=="true")return;const L=[];let n=b.nextElementSibling;
   while(n&&!n.classList.contains("ng")&&!n.classList.contains("navprefs")){if(n.matches("a:not(.nvh)"))L.push(n);n=n.nextElementSibling}
   fxStagger(L,{kf:[{opacity:0,transform:"translateX(-8px)"},{opacity:1,transform:"none"}],d:280,step:22,max:20})},0)}});
-document.addEventListener("toggle",e=>{const d=e.target;if(!fxOn()||!d||d.tagName!=="DETAILS"||!d.open)return;fxStagger([...d.children].filter(c=>c.tagName!=="SUMMARY"),{d:300,step:25,max:6,kf:[{opacity:0,transform:"translateY(-4px)"},{opacity:1,transform:"none"}]})},true);
+/* folds open and close by height where the browser can (build/extra12.css); elsewhere what they show fades in */
+const FX_FOLD=(()=>{try{return CSS.supports("selector(::details-content)")}catch(e){return false}})();
+document.addEventListener("toggle",e=>{const d=e.target;if(!fxOn()||!d||d.tagName!=="DETAILS"||!d.open||(FX_FOLD&&!d.matches(".more-acts")))return;fxStagger([...d.children].filter(c=>c.tagName!=="SUMMARY"),{d:300,step:25,max:6,kf:[{opacity:0,transform:"translateY(-4px)"},{opacity:1,transform:"none"}]})},true);
 
 /* ---------- 4. messages at the bottom ---------- */
 {const _t=toast;toast=function(m){const had=document.querySelector(".toast");_t(m);const t=document.querySelector(".toast");if(!t||!fxOn())return;
