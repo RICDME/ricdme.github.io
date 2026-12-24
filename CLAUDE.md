@@ -35,7 +35,7 @@
   - `source/dist/index.html`: the live page. It never contains data; everything comes from Supabase. `--deploy` copies it, and the files in `source/hosting/`, to the root.
   - `source/dist/ric-dme-office.html`: the stand-alone prototype with data built in. On the Director's computer it uses `source/private/` (real names, never committed); everywhere else it uses the made-up `source/sample/` data. Tests run on it.
 - `index.html` carries `APP_BUILD` (a hash added by the build). Open screens compare it with the server copy and show "A new version is ready: Reload".
-- Dates: `TODAY` is local midnight and is moved forward when the day changes. Use `iso(d)` for local dates and `dDay(timestamp)` to turn a saved ISO timestamp into a local date. Never use `timestamp.slice(0,10)` (that is UTC and is a day early between midnight and 5 a.m.).
+- Dates: `TODAY` is local midnight and is moved forward when the day changes. Use `iso(d)` for local dates and `dDay(timestamp)` to turn a saved ISO timestamp into a local date. Never use `timestamp.slice(0,10)` (that is UTC and is a day early between midnight and 5 a.m.). Saved times from `dme_now()` and `toISOString()` are UTC; fingerprint punch times (`r.t`) are already local, so slicing those is fine. Test: `local-dates.js` (runs in Asia/Karachi).
 - Wording in the app: plain English, short sentences, sentence case. Say "PGTs" or "trainees", "the DME&T office", "the MS". The department is the "Department of Medical Education and Training" (DME&T). Saved values such as "Exempted by DME" and reference numbers RIC/DME/... stay as they are (`p62.js`).
 
 ## DME&T logo (approved by the Director; use it for anything from the department)
