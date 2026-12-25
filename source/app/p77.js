@@ -3,7 +3,7 @@
    P77 · FINGERPRINT ATTENDANCE: STAFF AND OTHERS, NEW PGTS, PROFILE %,
          ENROLMENT LIST WITH FILTERS
    - Staff and others (not PGTs) on the numbers kept free (e.g. 1–10):
-     Settings → Biometric attendance → Staff and others (DB.settings.bio.
+     Settings → Attendance → Staff and others (DB.settings.bio.
      people). The bridge puts them on the machine too (14_bio_people.sql);
      the attendance page shows them in their own table.
    - New PGTs get a machine number by the rules automatically (Admins'

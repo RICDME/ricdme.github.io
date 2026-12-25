@@ -13,7 +13,7 @@
       supervisor gave on PGTs is listed too. Supervisor names on the
       results link to the profile.
    4. Delete a feedback round (either kind) and a weekly attendance
-      review; they go to Settings → Data and backup → Removed records.
+      review; they go to Settings → Backup and data → Removed records.
       "Delete N reviews not answered" clears old reviews in one go.
    5. Preview a form without a PGT's or supervisor's details; "Try it
       with real details" keeps the old full preview.
@@ -88,7 +88,7 @@ const FB_BIN={tfb:["tfb","Training feedback round"],sfb:["sfb","Supervisors' fee
 function fbBinPut(kind,rec,why,label){const B=binList();B.unshift({id:uid("B"),kind,at:new Date().toISOString(),by:ME,why,label,rec:JSON.parse(JSON.stringify(rec))})}
 function sheetRoundDel(kind,r){const L=kind==="tfb"?tfList():sfList(),n=(r.resp||[]).length,back=kind==="tfb"?"tfb":"tfb";
  openSheet(`Delete round · ${r.title}`,`<p style="margin:0">This deletes <b>${esc(r.title)}</b>${n?` with its <b>${n} response${n===1?"":"s"}</b>`:""}. The link stops working at once.</p>
-  <p class="subt" style="margin:0">It goes to Settings → Data and backup → Removed records, where an Admin can restore it.</p>
+  <p class="subt" style="margin:0">It goes to Settings → Backup and data → Removed records, where an Admin can restore it.</p>
   <label class="f">Why<select name="why">${opt(["Only a trial","Made by mistake","Not going ahead","Duplicate","Other"])}</select></label>`,()=>{
   const i=L.indexOf(r);if(i<0)return true;L.splice(i,1);fbBinPut(kind,r,fv("why"),`${FB_BIN[kind][1]} · ${r.title}`);
   log(`${FB_BIN[kind][1]} deleted: ${r.title} (${fv("why")})`);if(kind==="sfb")UI.tfTab="sf";toast("Round deleted");setTimeout(()=>go(back),0);return true},"Delete round")}
@@ -103,7 +103,7 @@ document.addEventListener("click",e=>{const b=e.target.closest('[data-act="fbr-d
 const brevUnans=()=>brevList().filter(r=>!r.ansAt&&!r.applied);
 function brevDel(r,why){const L=brevList(),i=L.indexOf(r);if(i<0)return;L.splice(i,1);fbBinPut("brev",r,why,`Weekly attendance review · ${r.spec}, week of ${fd(r.from)}`)}
 function sheetBrevDel(r){openSheet(`Delete review · ${r.spec}`,`<p style="margin:0">This deletes the review of <b>${esc(r.spec)}</b> for the week of ${brevWeekTxt(r.from,r.to)}${r.ansAt?", with the department's answers":""}. Its link stops working.</p>
- ${r.applied?`<p class="subt" style="margin:0">Days already accepted from it stay as they are.</p>`:""}<p class="subt" style="margin:0">An Admin can restore it from Settings → Data and backup → Removed records. You can make the link again for that week afterwards.</p>
+ ${r.applied?`<p class="subt" style="margin:0">Days already accepted from it stay as they are.</p>`:""}<p class="subt" style="margin:0">An Admin can restore it from Settings → Backup and data → Removed records. You can make the link again for that week afterwards.</p>
  <label class="f">Why<select name="why">${opt(["Not needed","Made by mistake","Old review, not sent","Other"])}</select></label>`,()=>{brevDel(r,fv("why"));log(`Attendance review deleted: ${r.spec}, week of ${fd(r.from)} (${fv("why")})`);toast("Review deleted");setTimeout(()=>go("bio"),0);return true},"Delete review")}
 function sheetBrevDelAll(){const L=brevUnans().sort((a,b)=>b.from.localeCompare(a.from)||a.spec.localeCompare(b.spec));if(!L.length)return toast("No reviews waiting for an answer");
  openSheet(`Delete reviews not answered · ${L.length}`,`<p style="margin:0">Tick the reviews to delete. None of these has an answer from the department yet.</p>

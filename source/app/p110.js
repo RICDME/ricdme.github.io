@@ -1,6 +1,6 @@
 /* =====================================================================
    P110 · DAILY REVIEW: WHICH DEPARTMENTS, FROM WHEN, REMOVE EARLIER DAYS
-   Settings → Fingerprint attendance → "Daily attendance review" (#set-brd),
+   Settings → Attendance → "Daily attendance review" (#set-brd),
    also from the Daily review page ("Settings", brd-set):
    - departments that get the daily review (DB.settings.bio.brd.specs;
      none saved = every department; data-brds);

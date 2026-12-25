@@ -1672,7 +1672,7 @@ function vSettings(){const S=DB.settings;const num=(k,l)=>`<label class="f">${l}
    ${DB.leaveTypes.map((t,i)=>`<tr><td>${esc(t.name)}</td><td class="num">${DB.leaves.filter(l=>l.type===t.name).length}</td><td><span class="pill ${t.active?"p-ric":"p-done"}">${t.active?"In use":"Retired"}</span></td><td><button class="btn link" data-act="lt-edit" data-i="${i}">Rename</button><button class="btn link" data-act="lt-toggle" data-i="${i}">${t.active?"Retire":"Restore"}</button></td></tr>`).join("")}
    </tbody></table></div><p class="code" style="padding:0 16px 14px;margin:8px 0 0">Retired items stay on old records but are not offered for new entries.</p></div>
  </div>
- ${exitTypesPanel()}${contactImportPanel()}${updPanel()}${exrPanel()}${binPanel()}
+ ${exitTypesPanel()}${updPanel()}${exrPanel()}${binPanel()}
  <div class="cols two">
   <div class="panel" id="set-units" style="display:grid;gap:10px"><h3 style="margin:0">Units</h3><div class="chips">${DB.units.map(u=>{const n=DB.faculty.filter(f=>f.unit===u).length;return`<span class="chip">${esc(u)}<span class="c">${n} faculty</span><button class="btn link" style="padding:0" data-act="unit-rm" data-v="${esc(u)}" aria-label="Remove ${esc(u)}">✕</button></span>`}).join("")}</div>
    <div class="toolbar"><input id="newunit" placeholder="e.g. Unit 5" aria-label="New unit"><button class="btn small" data-act="unit-add">Add unit</button></div></div>
@@ -2063,12 +2063,12 @@ function navToggle(){if(matchMedia("(min-width:1100px)").matches){document.body.
 try{if(localStorage.getItem("ric-dme-nav")==="0")document.body.classList.add("navcollapsed")}catch(e){}
 
 /* ---------- team (settings) ---------- */
-function teamPanel(){return`<div class="panel flush" id="set-staff"><div class="head" style="padding:14px 16px 0"><div><h3 style="margin:0">DME&T team and logins</h3><p class="subt" style="margin:4px 0 0">Each person signs in with their own account and sees only the sections you allow. Tasks: people who can see all tasks see everyone's; others see only their own.</p></div>${isAdmin()?`<button class="btn primary small" data-act="tm-add">Add person</button>`:""}</div>
- <div class="tblwrap" style="margin-top:10px"><table><thead><tr><th>Name</th><th>Designation</th><th>Login email</th><th>Sign-in</th><th>Access</th><th>Tasks</th><th>Conduct records</th><th>Sections</th><th class="num">Open tasks</th><th></th></tr></thead><tbody>
- ${DB.staff.map((s,i)=>`<tr><td><b style="font-weight:600">${esc(s.name)}</b>${s.me?' <span class="subt">you</span>':""}</td><td>${esc(s.desig||"—")}</td><td class="code">${esc(s.email)||"—"}</td><td>${signinCell(s,i)}</td><td><span class="pill ${s.role==="Admin"?"p-pend":s.role==="Editor"?"p-rot":"p-done"}">${s.role}</span></td><td>${s.role==="Admin"||s.seeAll?"Everyone's":"Own only"}</td><td>${s.role==="Admin"||s.conduct?"Can view and add":"No access"}</td>
-  <td class="wrapcell" style="min-width:220px">${s.role==="Admin"?"All sections":(s.sections||[]).map(k=>(SECTIONS.find(x=>x[0]===k)||[k,k])[1]).join(", ")||"Overview only"}</td><td class="num">${DB.tasks.filter(t=>t.assignee===s.name&&t.status!=="Done").length}</td>
-  <td>${isAdmin()?`<button class="btn link" data-act="tm-edit" data-i="${i}">Edit</button>${s.me?"":`<button class="btn link" data-act="tm-rm" data-i="${i}">Remove</button>`}`:""}</td></tr>`).join("")}
- </tbody></table></div></div>`}
+function teamPanel(){const adm=isAdmin();return`<div class="panel" id="set-staff" style="display:grid;gap:12px"><div class="head"><div><h3 style="margin:0">DME&T team and logins · ${DB.staff.length}</h3><p class="subt" style="margin:4px 0 0">Each person signs in with their own account and sees only the sections you allow.</p></div>${adm?`<button class="btn primary small" data-act="tm-add">Add person</button>`:""}</div>
+ <div class="tm-grid">${DB.staff.map((s,i)=>{const A=s.role==="Admin",n=DB.tasks.filter(t=>t.assignee===s.name&&t.status!=="Done").length,S=(s.sections||[]).map(k=>(SECTIONS.find(x=>x[0]===k)||[k,k])[1]);
+  const ini=String(s.name||"?").replace(/^(prof|dr|mr|ms|mrs|miss)\.?\s+/i,"").split(/\s+/).filter(Boolean).map(w=>w[0]).slice(0,2).join("").toUpperCase();
+  return`<article class="tm-card"><div class="tm-top"><span class="tm-av" aria-hidden="true">${esc(ini)}</span><div class="tm-id"><b>${esc(s.name)}</b>${s.me?' <span class="subt">you</span>':""}<div class="subt">${esc(s.desig||"No designation")}</div></div><span class="pill ${A?"p-pend":s.role==="Editor"?"p-rot":"p-done"}">${s.role}</span></div>
+  <dl><dt>Email</dt><dd class="code">${esc(s.email)||"—"}</dd>${s.mobile?`<dt>WhatsApp</dt><dd class="code">${esc(s.mobile)}</dd>`:""}<dt>Sign-in</dt><dd>${signinCell(s,i)}</dd><dt>Sections</dt><dd>${A?"All sections":esc(S.join(", "))||"Dashboard only"}</dd><dt>Tasks</dt><dd>${A||s.seeAll?"Sees everyone's":"Own only"}${n?` · <b>${n} open</b>`:""}</dd><dt>Conduct records</dt><dd>${A||s.conduct?"Can view and add":"No access"}</dd></dl>
+  ${adm?`<div class="actions"><button class="btn small" data-act="tm-edit" data-i="${i}">Edit</button>${s.me?"":`<button class="btn small" data-act="tm-rm" data-i="${i}">Remove</button>`}</div>`:""}</article>`}).join("")}</div></div>`}
 function sheetTeam(st){const n=!st;st=st||{name:"",desig:"Training Officer",email:"",role:"Editor",seeAll:true,sections:DESIGS["Training Officer"].sec.slice()};
  const known=Object.keys(DESIGS);const custom=!known.includes(st.desig);
  openSheet(n?"Add person":`Edit · ${st.name}`,`
@@ -3394,15 +3394,15 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
 async function afterLogin(ses,code){SYNC.email=(ses.user.email||"").toLowerCase();splashMsg("Loading the DME&T records…");
  const{data:cl,error:ce}=await SYNC.sb.rpc("dme_claim",{p_code:code||""});
  if(ce)return screen(`<h2>Cannot sign in</h2><p>${esc(ce.message)}</p><div class="actions"><button class="btn" data-act="lg-out">Sign out</button></div>`);
- if(cl&&cl.error==="not_staff")return screen(`<h2>No access yet</h2><p>${esc(SYNC.email)} is not on the DME&T team list. Ask the Director of Medical Education and Training to add this email under Settings → DME&T team.</p><div class="actions"><button class="btn" data-act="lg-out">Sign out</button></div>`);
+ if(cl&&cl.error==="not_staff")return screen(`<h2>No access yet</h2><p>${esc(SYNC.email)} is not on the DME&T team list. Ask the Director of Medical Education and Training to add this email under Settings → Team and logins.</p><div class="actions"><button class="btn" data-act="lg-out">Sign out</button></div>`);
  if(cl&&cl.error==="claimed")return screen(`<h2>Login already linked</h2><p>This email is already linked to another login. Ask the Director for a new invite code.</p><div class="actions"><button class="btn" data-act="lg-out">Sign out</button></div>`);
  if(cl&&cl.error==="bad_code")return codeScreen(!!code);
  const{data:me,error:e1}=await SYNC.sb.from("dme_staff").select("*").eq("email",SYNC.email).maybeSingle();
  if(e1)return screen(`<h2>Cannot load</h2><p>${esc(e1.message)}</p>`);
- if(!me||!me.active)return screen(`<h2>No access yet</h2><p>${esc(SYNC.email)} is not on the DME&T team list. Ask the Director of Medical Education and Training to add this email under Settings → DME&T team.</p><div class="actions"><button class="btn" data-act="lg-out">Sign out</button></div>`);
+ if(!me||!me.active)return screen(`<h2>No access yet</h2><p>${esc(SYNC.email)} is not on the DME&T team list. Ask the Director of Medical Education and Training to add this email under Settings → Team and logins.</p><div class="actions"><button class="btn" data-act="lg-out">Sign out</button></div>`);
  SYNC.role=me.role;let rows;try{rows=await pullAll()}catch(err){return screen(`<h2>Cannot load</h2><p>${esc(err.message||err)}</p><div class="actions" style="justify-content:flex-start"><button class="btn primary" type="button" data-netslow="again">Try again</button><a class="btn" href="check.html">Test the connection</a></div>`)}
  if(!rows.length){if(me.role!=="Admin")return screen(`<h2>Not set up yet</h2><p>The database is empty. The Director needs to sign in once to load the RIC records.</p><div class="actions"><button class="btn" data-act="lg-out">Sign out</button></div>`);
-  return screen(`<h2>Set up the DME&T database</h2><p>This loads the records already in the prototype into Supabase:</p><ul><li>127 PGTs, 63 faculty and their credentials, rotations, supervisors and status history</li><li>The workshop calendar (placeholder months) and the Research Bootcamp series</li><li>The June 2026 Cardiac Surgery results and the Nov/Dec 2026 exam plan</li><li>Settings: specialties, rotation sites, leave types, reasons for leaving</li></ul><p>Example items (the sample workshop, sample tasks and the two example registrations) are left out. You are added as the only team member; add the others in Settings → DME&T team.</p>${SEED.pgts.length?"":`<label class="f">Initial data file <span class="h">dme-initial-data.json, sent with these instructions</span><input type="file" id="setupfile" accept=".json,application/json"></label>`}<div class="actions"><button class="btn primary" data-act="setup-load">Load the RIC records</button><button class="btn" data-act="lg-out">Sign out</button></div><p class="status" id="setupst"></p>`)}
+  return screen(`<h2>Set up the DME&T database</h2><p>This loads the records already in the prototype into Supabase:</p><ul><li>127 PGTs, 63 faculty and their credentials, rotations, supervisors and status history</li><li>The workshop calendar (placeholder months) and the Research Bootcamp series</li><li>The June 2026 Cardiac Surgery results and the Nov/Dec 2026 exam plan</li><li>Settings: specialties, rotation sites, leave types, reasons for leaving</li></ul><p>Example items (the sample workshop, sample tasks and the two example registrations) are left out. You are added as the only team member; add the others in Settings → Team and logins.</p>${SEED.pgts.length?"":`<label class="f">Initial data file <span class="h">dme-initial-data.json, sent with these instructions</span><input type="file" id="setupfile" accept=".json,application/json"></label>`}<div class="actions"><button class="btn primary" data-act="setup-load">Load the RIC records</button><button class="btn" data-act="lg-out">Sign out</button></div><p class="status" id="setupst"></p>`)}
  DB=rowsToDb(rows);const ch=migrate9(DB);regAll();startLive(me);if(ch)persist()}
 async function firstSetup(b){const st=document.getElementById("setupst");
  if(!SEED.pgts.length){const f=document.getElementById("setupfile")?.files[0];if(!f){st.textContent="Choose the file dme-initial-data.json first.";return}
@@ -3907,24 +3907,6 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-wa]");if(!
  UI.msg={recs:[],text:UI.msg.text||"",sent:{},src:k};msgAdd(L);toast(`${L.length} added to WhatsApp message`);go("messages")},true);
 const waBtn=(k,l)=>`<button class="btn small wabtn" data-wa="${k}">${l||"WhatsApp"}</button>`;
 /* =====================================================================
-   V15 · update trainee contact details from the setup file
-   (for a database that was set up before the file carried them)
-   ===================================================================== */
-function contactImportPanel(){if(!isAdmin())return"";const miss=verified().filter(p=>!p.mobile).length;
- return`<div class="panel" id="set-import" style="display:grid;gap:10px"><h3 style="margin:0">Update trainee details from the data file</h3>
- <p class="subt" style="margin:0">Choose <b>dme-initial-data.json</b>. It fills in mobile, email, CNIC, PMDC number and father's name for trainees whose record is missing them. Nothing else is changed, and details already entered in the app are kept. ${miss} trainees have no mobile number at present.</p>
- <label class="f">Data file<input type="file" id="ci-file" accept=".json,application/json"></label><p class="status" id="ci-st"></p></div>`}
-document.addEventListener("change",async e=>{if(e.target.id!=="ci-file"||!e.target.files[0])return;const st=document.getElementById("ci-st");
- let j;try{j=JSON.parse(await e.target.files[0].text())}catch(x){st.textContent="That file could not be read.";st.className="status warn";return}
- const src=(j.seed&&j.seed.pgts)||j.pgts;if(!Array.isArray(src)){st.textContent="That is not the DME&T data file.";st.className="status warn";return}
- const F=["mobile","email","cnic","pmdc","father"];let people=0,fields=0;
- src.forEach(s=>{const p=DB.pgts.find(x=>x.id===s.id)||DB.pgts.find(x=>x.name.toLowerCase()===String(s.name||"").toLowerCase()&&x.spec===s.spec);if(!p)return;let n=0;
-  F.forEach(k=>{if(s[k]&&!p[k]){p[k]=s[k];n++}});if(n){people++;fields+=n}});
- e.target.value="";if(!people){st.textContent="Nothing to add: every trainee in the file already has these details.";st.className="status ok";return}
- log(`Contact details added from ${e.target.files?.[0]?.name||"the data file"}: ${people} trainees, ${fields} details`);
- const y=window.scrollY;render();window.scrollTo(0,y);const s2=document.getElementById("ci-st");if(s2){s2.textContent=`Added ${fields} details for ${people} trainees.`;s2.className="status ok"}});
-
-/* =====================================================================
    V16 · apply a trainee update file (e.g. the HR list, Nov 2026).
    A change is applied only when the app still holds the old value,
    so anything edited in the app since is never overwritten.
@@ -3945,7 +3927,7 @@ function updPanel(){if(!isAdmin())return"";const u=UI.upd;
   ${P.apply.length||P.clash.length?`<div class="tblwrap" style="max-height:340px;overflow:auto"><table><thead><tr><th>Name</th><th>Detail</th><th>Now</th><th>Will become</th><th>Reason</th></tr></thead><tbody>${P.apply.map(row).join("")}${P.clash.map(x=>row(x).replace("<tr>",'<tr style="opacity:.6">')).join("")}</tbody></table></div>`:""}
   ${P.add.map(a=>a.fac?`<p style="margin:0">New faculty: <b>${esc(facName(a.fac))}</b>, ${esc(a.fac.desig)}, ${esc(a.fac.spec)}.</p>`:`<p style="margin:0">New: <b>Dr. ${esc(a.pgt.name)}</b>, ${esc(a.pgt.spec)}. Added to <b>New registrations</b> for you to verify.</p>`).join("")}
   <div style="display:flex;gap:8px;flex-wrap:wrap">${P.apply.length||P.add.length?`<button class="btn primary" data-act="upd-go">Apply ${P.apply.length+P.add.length} updates</button>`:""}<button class="btn" data-act="upd-x">Close</button></div>`}
- return`<div class="panel" id="set-upd" style="display:grid;gap:10px"><h3 style="margin:0">Apply an update file (trainees or faculty)</h3>${body}</div>`}
+ return`<details class="panel st-rare" id="set-upd" ${u?"open":""}><summary>Apply an update file <span class="subt">rarely used: a file of corrections for trainees or faculty</span></summary><div style="display:grid;gap:10px;margin-top:10px">${body}</div></details>`}
 document.addEventListener("change",async e=>{if(e.target.id!=="upd-file"||!e.target.files[0])return;let j;
  try{j=JSON.parse(await e.target.files[0].text())}catch(x){toast("That file could not be read");return}
  if(j.kind==="dme-exam-results"){exrInit(j);e.target.value="";const y=window.scrollY;render();window.scrollTo(0,y);return}
@@ -4285,7 +4267,7 @@ function calItems(){const out=[],mon=d=>d.slice(0,7);
   out.push({key:"f:"+f.month+f.t,date:"",month:f.month,type:isEx?"exam":"orient",title:isEx?"Six-monthly internal examination ("+(f.month.endsWith("06")?"Jun–Jul":"Nov–Dec")+")":"PGT orientation (first week)",sub:"From the annual calendar",status:"Planned",href:isEx?"exams":"orientation"})});
  return out}
 const calKey=i=>(i.date||i.month+"-32");
-const calUpcoming=()=>{const t=iso(TODAY),m=t.slice(0,7);return calItems().filter(i=>i.status!=="Cancelled"&&i.status!=="Held"&&(i.date?(i.end||i.date)>=t:i.month>=m)).sort((a,b)=>{const ka=a.date||a.month+"-32",kb=b.date||b.month+"-32";return ka<kb?-1:ka>kb?1:(a.date?0:1)-(b.date?0:1)})};
+const calUpcoming=()=>{const t=iso(TODAY),m=t.slice(0,7);return calItems().filter(i=>i.type!=="holiday"&&i.status!=="Cancelled"&&i.status!=="Held"&&(i.date?(i.end||i.date)>=t:i.month>=m)).sort((a,b)=>{const ka=a.date||a.month+"-32",kb=b.date||b.month+"-32";return ka<kb?-1:ka>kb?1:(a.date?0:1)-(b.date?0:1)})};
 
 /* ---------- dashboard strip: the next three ---------- */
 function calStrip(){const U=calUpcoming().filter((i,x,A)=>!i.ev||A.findIndex(j=>j.ev===i.ev)===x).slice(0,3);/* a repeating event shows only its next date */if(!U.length)return"";
@@ -4324,7 +4306,7 @@ function calMonth(vis,m0){const m=UI.calM||m0,first=P(m+"-01"),start=new Date(fi
 function sheetEvent(e,occ){const n=!e;e=e||{type:"talk",title:"",date:iso(TODAY),end:"",time:"",venue:"",speaker:"",speakerInfo:"",sponsor:"",dept:"",focal:"",status:"Planned",notes:""};
  const R=e.rep||{},oc=occ&&e.rep&&e.rep.k?occ:"",ocx=oc&&e.occ&&e.occ[oc]&&e.occ[oc].status==="Cancelled";
  openSheet(n?"Add to the calendar":"Edit event",`${oc?`<div class="flag info" style="display:grid;gap:8px"><span><b>${fd(oc)}</b> is one date of an event that ${esc(repLabel(e).replace(/^E/,"e"))}.${ocx?" <b>This date is cancelled.</b>":""} Changes below apply to every date.</span><span><button type="button" class="btn small" data-act="ev-occx" data-id="${e.id}" data-occ="${oc}">${ocx?"Restore this date":"Cancel only this date"}</button></span></div>`:""}
- <label class="f">Type<select name="type" id="ev-type">${opt(EV_TYPES.map(([k,l])=>[k,l]),e.type)}</select></label>
+ <label class="f">Type<select name="type" id="ev-type">${opt(EV_TYPES.filter(([k])=>k!=="holiday").map(([k,l])=>[k,l]),e.type)}</select></label>
  <label class="f">Title <span class="h">for a talk, the topic</span><input name="title" value="${esc(e.title)}" placeholder="e.g. Heart failure: what's new in 2026"></label>
  <div class="grid2"><label class="f"><span id="ev-dl">${R.k?"First date":"Date"}</span><input type="date" name="date" id="ev-date" value="${e.date||""}"></label><label class="f">Ends <span class="h">if more than one day</span><input type="date" name="end" value="${e.end||""}"></label></div>
  <div class="grid2"><label class="f">Time<input name="time" value="${esc(e.time||"")}" placeholder="e.g. 2:00 pm"></label><label class="f">Venue<input name="venue" list="ev-venues" value="${esc(e.venue||"")}"></label></div>
@@ -4380,10 +4362,10 @@ const rotOnly=()=>visList().filter(v=>v.kind!=="obs");
 const rotOff=()=>DB.settings.rotOff||[0];
 const dIso=d=>iso(d);
 function rotState(v){const t=iso(TODAY),end=v.left||v.end;if(v.start>t)return"Upcoming";if(end<t)return v.left?"Left early":"Completed";return"Current"}
-function rotStats(v){const t=iso(TODAY),end=(v.left||v.end)<t?(v.left||v.end):t,att=v.att||{},off=rotOff();let work=0,nP=0,nL=0,nH=0,nA=0;
- for(let d=P(v.start);iso(d)<=end;d.setDate(d.getDate()+1)){const ds=iso(d),m=att[ds]?.s,isOff=off.includes(d.getDay());
+function rotStats(v){const t=iso(TODAY),end=(v.left||v.end)<t?(v.left||v.end):t,att=v.att||{};let work=0,nP=0,nL=0,nH=0,nA=0;
+ for(let d=P(v.start);iso(d)<=end;d.setDate(d.getDate()+1)){const ds=iso(d),m=att[ds]?.s,isOff=rotIsOff(d);
   if(m==="H"||(isOff&&m!=="P")){nH++;continue}work++;if(m==="P")nP++;else if(m==="L")nL++;else if(ds<t||m==="A")nA++}
- let total=0;for(let d=P(v.start);iso(d)<=(v.left||v.end);d.setDate(d.getDate()+1)){const m=att[iso(d)]?.s;if(m!=="H"&&!off.includes(d.getDay()))total++}
+ let total=0;for(let d=P(v.start);iso(d)<=(v.left||v.end);d.setDate(d.getDate()+1)){const m=att[iso(d)]?.s;if(m!=="H"&&!rotIsOff(d))total++}
  return{work,P:nP,L:nL,A:nA,H:nH,total,pct:work?Math.round(nP/work*100):null}}
 const rotDaysLeft=v=>days(P(v.left||v.end),TODAY);
 const rotPin=()=>String(Math.floor(1000+Math.random()*9000));
@@ -4395,30 +4377,30 @@ UI.rotTab="Current";UI.rotQ="";
 function vRotating(){const L=rotOnly(),t=iso(TODAY),can=!isViewer();const by=s=>L.filter(v=>rotState(v)===s||(s==="Completed"&&rotState(v)==="Left early"));
  const tabs=["Current","Upcoming","Completed"],q=UI.rotQ.toLowerCase();
  const rows=by(UI.rotTab).filter(v=>!q||(v.name+" "+v.inst+" "+v.unit).toLowerCase().includes(q)).sort((a,b)=>UI.rotTab==="Completed"?(a.end<b.end?1:-1):(a.start<b.start?-1:1));
- const cur=by("Current"),markedToday=cur.filter(v=>v.att?.[t]).length,isOffToday=rotOff().includes(TODAY.getDay());
+ const cur=by("Current"),markedToday=cur.filter(v=>v.att?.[t]).length,isOffToday=rotIsOff(TODAY);
  const todayCell=v=>{const m=v.att?.[t];return`<div class="attbtns">${["P","A","L"].map(s=>`<button class="ab ${m?.s===s?"on a-"+s:""}" data-att="${v.id}|${t}|${s}" ${can?"":"disabled"} title="${AT_L[s]}">${s}</button>`).join("")}${m?.t?`<span class="subt">${m.t}</span>`:""}</div>`};
  return`<div class="head"><div><h2>Rotating trainees</h2><p>PGTs from other institutes on short rotations at RIC. They mark attendance daily; the experience certificate shows their attendance.</p></div>
   <div class="actions">${vcfBtn("rot")}${xbtn("rotating")}${can?`<a class="btn" href="#kiosk">Open attendance kiosk</a><button class="btn primary" data-act="rot-add">Add rotating trainee</button>`:""}</div></div>
  ${rotLinkPanel()}
  <div class="kpis">${[["Current",cur.length,`${markedToday} of ${cur.length} marked today`],["Upcoming",by("Upcoming").length,"starting later"],["Completed",by("Completed").length,`${by("Completed").filter(v=>!v.cert).length} certificates to issue`]].map(([k,n,s])=>`<button class="kpi" data-rottab="${k}" aria-pressed="${UI.rotTab===k}"><span class="n">${n}</span><span class="l">${k}</span><span class="sub">${s}</span></button>`).join("")}</div>
  <div class="panel flush"><div style="padding:12px 16px 0;display:grid;gap:8px"><div class="toolbar"><div class="chips">${tabs.map(k=>`<button class="chip" data-rottab="${k}" aria-pressed="${UI.rotTab===k}">${k}<span class="c">${by(k).length}</span></button>`).join("")}</div><input type="search" id="rotq" placeholder="Search name, institute or unit" value="${esc(UI.rotQ)}" aria-label="Search"></div>
-  ${UI.rotTab==="Current"&&isOffToday?`<p class="subt" style="margin:0">Today is a weekly off day; attendance is optional.</p>`:""}</div>
+  ${UI.rotTab==="Current"&&isOffToday?`<p class="subt" style="margin:0">Today is ${esc(rotOffWhy(TODAY).toLowerCase()==="weekly off"?"a weekly off day":rotOffWhy(TODAY))}; attendance is optional.</p>`:""}</div>
   <div class="tblwrap" style="margin-top:8px"><table><thead><tr><th>Trainee</th><th>Rotation at RIC</th><th>Dates</th>${UI.rotTab==="Current"?"<th>Today</th>":""}<th class="num">Attendance</th>${UI.rotTab==="Completed"?"<th>Certificate</th>":""}</tr></thead><tbody>
   ${rows.map(v=>{const s=rotStats(v),dl=rotDaysLeft(v);return`<tr><td><a href="#rot-${v.id}"><b>Dr. ${esc(v.name)}</b></a>${rotNew(v)?' <span class="pill p-pend">New · check documents</span>':""}<div class="subt">${esc(v.program||"")} ${esc(v.spec||"")}${v.year?" · Year "+esc(v.year):""} · ${esc(v.inst||"")}</div></td>
    <td>${esc(v.unit||"")}<div class="subt">${esc(rotFac(v))}</div></td><td>${fd(v.start)} – ${fd(v.left||v.end)}<div class="subt">${UI.rotTab==="Current"?`${dl} day${dl===1?"":"s"} left`:UI.rotTab==="Upcoming"?startsIn(days(P(v.start),TODAY)):rotState(v)}</div></td>
    ${UI.rotTab==="Current"?`<td>${todayCell(v)}</td>`:""}<td class="num">${s.pct==null?"—":`<b class="${s.pct<75?"d-red":""}">${s.pct}%</b><div class="subt">${s.P} of ${s.work} days</div>`}</td>
    ${UI.rotTab==="Completed"?`<td>${v.cert?`<span class="pill p-ric">Issued</span><div class="subt">${esc(v.cert.no)}</div>`:`<a class="btn small" href="#rot-${v.id}">Issue</a>`}</td>`:""}</tr>`}).join("")||`<tr><td colspan="6" class="empty">${UI.rotTab==="Current"?"No rotating trainees at RIC right now.":UI.rotTab==="Upcoming"?"None scheduled.":"None yet."}</td></tr>`}
  </tbody></table></div></div>
- <p class="subt">Weekly off: ${rotOff().map(d=>["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][d]).join(", ")||"none"}. Off days and holidays are not counted as working days. Unmarked past working days count as absent.${can?` <button class="btn link" data-act="rot-off">Change</button>`:""}</p>`}
+ <p class="subt">Weekly off: ${rotOff().map(d=>["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][d]).join(", ")||"none"}. Off days and public holidays (Settings → Holidays and off days) are not counted as working days. Unmarked past working days count as absent.${can?` <button class="btn link" data-act="rot-off">Change</button>`:""}</p>`}
 
 /* ---------- profile ---------- */
 function vRot(){const v=visList().find(x=>x.id===route.id);if(!v)return`<div class="panel">Not found. <a href="#rotating">Back</a></div>`;const s=rotStats(v),st=rotState(v),can=!isViewer(),t=iso(TODAY);
  const months=[];if(v.start&&(v.left||v.end))for(let m=v.start.slice(0,7);m<=(v.left||v.end).slice(0,7);m=mAdd(m,1))months.push(m);
  const cal=m=>{const f=P(m+"-01"),st0=new Date(f);st0.setDate(1-((f.getDay()+6)%7));const cells=[];for(let k=0;k<42;k++){const d=new Date(st0);d.setDate(st0.getDate()+k);cells.push(d)}
   const last=cells.findLastIndex(d=>iso(d).slice(0,7)===m);const rowsN=Math.ceil((last+1)/7);
-  return`<div class="attcal"><h4>${f.toLocaleDateString("en-GB",{month:"long",year:"numeric"})}</h4><div class="acg">${["M","T","W","T","F","S","S"].map(x=>`<span class="acgh">${x}</span>`).join("")}${cells.slice(0,rowsN*7).map(d=>{const ds=iso(d),inR=ds>=v.start&&ds<=(v.left||v.end)&&ds.slice(0,7)===m,mk=v.att?.[ds],off=rotOff().includes(d.getDay());
+  return`<div class="attcal"><h4>${f.toLocaleDateString("en-GB",{month:"long",year:"numeric"})}</h4><div class="acg">${["M","T","W","T","F","S","S"].map(x=>`<span class="acgh">${x}</span>`).join("")}${cells.slice(0,rowsN*7).map(d=>{const ds=iso(d),inR=ds>=v.start&&ds<=(v.left||v.end)&&ds.slice(0,7)===m,mk=v.att?.[ds],off=rotIsOff(d);
    if(!inR)return`<span class="acd out">${ds.slice(0,7)===m?d.getDate():""}</span>`;const cls=mk?"a-"+mk.s:off?"a-off":ds<t?"a-miss":"";
-   return`<button class="acd ${cls} ${ds===t?"today":""}" data-attcyc="${v.id}|${ds}" ${can&&ds<=t?"":"disabled"} title="${fd(ds)}: ${mk?AT_L[mk.s]+(mk.t?" at "+mk.t:"")+(mk.by?" · "+mk.by:""):off?"Weekly off":ds<t?"Not marked (absent)":""}">${d.getDate()}</button>`}).join("")}</div></div>`};
+   return`<button class="acd ${cls} ${ds===t?"today":""}" data-attcyc="${v.id}|${ds}" ${can&&ds<=t?"":"disabled"} title="${fd(ds)}: ${mk?AT_L[mk.s]+(mk.t?" at "+mk.t:"")+(mk.by?" · "+mk.by:""):off?esc(rotOffWhy(d)):ds<t?"Not marked (absent)":""}">${d.getDate()}</button>`}).join("")}</div></div>`};
  return`<div><a href="#rotating" class="btn link" style="padding-left:0">← Rotating trainees</a></div>
  <div class="panel"><div class="prof"><div class="avatar" aria-hidden="true">${esc(v.name.split(" ").map(w=>w[0]).slice(0,2).join(""))}</div>
   <div class="who"><div class="code">Rotating trainee · ${st}</div><h2>Dr. ${esc(v.name)}</h2><div class="meta"><span>${esc(v.program||"")} ${esc(v.spec||"")}${v.year?" · Year "+esc(v.year):""}</span><span>${esc(v.inst||"")}</span><span>${esc(v.unit||"")} at RIC</span></div></div>
@@ -4529,7 +4511,7 @@ document.addEventListener("click",e=>{const r=e.target.closest("[data-rottab],[d
  if(act==="rot-del"){if(r.dataset.armed!=="1"){r.dataset.armed="1";r.textContent="Tap again to remove";return}DB.visitors=visList().filter(x=>x!==v);log(`Rotating trainee removed: Dr. ${v.name} (${v.inst})`);toast("Removed");go("rotating")}});
 document.addEventListener("input",e=>{if(e.target.id==="rotq"){UI.rotQ=e.target.value;const p=e.target.selectionStart;render();const n=document.getElementById("rotq");n.focus();n.setSelectionRange(p,p)}});
 function sheetRotOff(){const D=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],o=rotOff();
- openSheet("Weekly off days",`<p class="subt" style="margin:0">Days not counted as working days for rotating trainees. Public holidays can be marked "H" on each trainee's attendance calendar.</p>${D.map((d,i)=>`<label class="check"><input type="checkbox" name="off${i}" ${o.includes(i)?"checked":""}> ${d}</label>`).join("")}`,()=>{
+ openSheet("Weekly off days",`<p class="subt" style="margin:0">Days not counted as working days for rotating trainees. Public holidays come from the list in Settings → Holidays and off days; a holiday for one person can still be marked "H" on their attendance calendar.</p>${D.map((d,i)=>`<label class="check"><input type="checkbox" name="off${i}" ${o.includes(i)?"checked":""}> ${d}</label>`).join("")}`,()=>{
   DB.settings.rotOff=D.map((d,i)=>document.querySelector(`#sheetform [name="off${i}"]`).checked?i:null).filter(x=>x!=null);log("Weekly off days for rotating trainees changed");toast("Saved");return true})}
 VIEW_ACTS.add("rot-cert");
 EXPORTS.rotating=()=>({file:"Rotating trainees",sheets:[sheetFrom("Rotating trainees",rotOnly().map(v=>{const s=rotStats(v);return{"Name":"Dr. "+v.name,"Parent institute":v.inst,"Programme":v.program,"Specialty":v.spec,"Year":v.year,"Rotation unit":v.unit,"Supervisor":rotFac(v),"Start":v.start,"End":v.left||v.end,"Status":rotState(v),"Working days":s.work,"Present":s.P,"Leave":s.L,"Absent":s.A,"Attendance %":s.pct??"","Mobile":v.mobile||"","Certificate":v.cert?.no||""}}))]});
@@ -6102,7 +6084,7 @@ function navEditSheet(who){const me=meObj(),adm=isAdmin(),tgt=who?DB.staff.find(
  const hid=self?navHidden():(tgt.menuHide||[]),items=NAVG.filter(n=>asT(n[1])&&n[1]!=="overview");let g=null,rows="";
  items.forEach(([grp,k,l])=>{if(grp!==g){rows+=`<div class="lbl" style="font-weight:700;margin-top:8px">${esc(grp||"General")}</div>`;g=grp}rows+=`<label class="check2"><input type="checkbox" data-mh="${k}" ${hid.includes(k)?"":"checked"}> ${esc(l)}</label>`});
  openSheet(self?"Pages in my menu":`Menu for ${tgt.name}`,`${adm?`<label class="f">Menu for<select id="mh-who">${opt(DB.staff.map(s=>[s.name,s.name+(s.desig?" · "+s.desig:"")]),tgt.name)}</select></label>`:""}
-  <p class="subt" style="margin:0">Untick the pages ${self?"you don't use":tgt.name+" doesn't use"}. ${self?"They leave the menu but still open from links and Search.":"This is their starting menu; they can change it for themselves."} Access rights are set in Settings → DME&T team.</p>
+  <p class="subt" style="margin:0">Untick the pages ${self?"you don't use":tgt.name+" doesn't use"}. ${self?"They leave the menu but still open from links and Search.":"This is their starting menu; they can change it for themselves."} Access rights are set in Settings → Team and logins.</p>
   <div style="display:grid;gap:4px">${rows}</div>`,()=>{const off=[...document.querySelectorAll("#sheetform [data-mh]")].filter(c=>!c.checked).map(c=>c.dataset.mh);
   if(self){lsSet(navLocalK(),off);if(adm){me.menuHide=off}}else{tgt.menuHide=off;log(`Menu pages set for ${tgt.name}`)}toast("Menu updated");return true},"Save menu")}
 document.addEventListener("click",e=>{if(e.target.closest('[data-act="nav-edit"]')){e.preventDefault();navEditSheet()}});
@@ -7324,7 +7306,7 @@ function vObservers(){const L=obsList(),t=iso(TODAY),can=!isViewer(),c=obsCfg();
    <td>${esc(v.unit||"")}<div class="subt">${obsWeeks(c.block*obsBlocks(v))}</div></td><td>${stepCell(v)}</td>
    ${tab==="Current"?`<td>${today(v)}</td><td class="num">${s&&s.pct!=null?`<b class="${s.pct<75?"d-red":""}">${s.pct}%</b><div class="subt">${s.P} of ${s.work} days</div>`:"—"}</td>`:""}<td>${obsActCell(v,can)}</td></tr>`}).join("")||`<tr><td colspan="6" class="empty">None.</td></tr>`}
  </tbody></table></div></div>
- <p class="subt">Attendance uses the same weekly off days and kiosk as rotating trainees. Unmarked past working days count as absent. Observers can mark attendance on the kiosk only within their attendance time; staff can still mark it here at any time.</p>`}
+ <p class="subt">Attendance uses the same weekly off days, public holidays and kiosk as rotating trainees. Unmarked past working days count as absent. Observers can mark attendance on the kiosk only within their attendance time; staff can still mark it here at any time.</p>`}
 function obsLinkPanel(){const c=obsCfg(),open=formIsOpen(c),url=obsLink();
  return`<div class="panel" style="display:grid;gap:10px"><div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap"><button class="qrthumb" data-act="obs-qr" title="Show QR code">${qrSvg(url,2)}</button>
   <div style="flex:1;min-width:240px;display:grid;gap:6px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Observership application form</b><span class="pill ${open?"p-ric":"p-bad"}">${open?"Open":"Closed"}</span>${c.close&&open?`<span class="subt">closes ${fd(c.close)}</span>`:""}</div>
@@ -7341,9 +7323,9 @@ async function obsPhotos(){const L=[...document.querySelectorAll("img[data-obsph
 function obsCal(v,can){const t=iso(TODAY),months=[];if(v.start&&(v.left||v.end))for(let m=v.start.slice(0,7);m<=(v.left||v.end).slice(0,7);m=mAdd(m,1))months.push(m);
  return months.map(m=>{const f=P(m+"-01"),st0=new Date(f);st0.setDate(1-((f.getDay()+6)%7));const cells=[];for(let k=0;k<42;k++){const d=new Date(st0);d.setDate(st0.getDate()+k);cells.push(d)}
   const last=cells.findLastIndex(d=>iso(d).slice(0,7)===m),rowsN=Math.ceil((last+1)/7);
-  return`<div class="attcal"><h4>${f.toLocaleDateString("en-GB",{month:"long",year:"numeric"})}</h4><div class="acg">${["M","T","W","T","F","S","S"].map(x=>`<span class="acgh">${x}</span>`).join("")}${cells.slice(0,rowsN*7).map(d=>{const ds=iso(d),inR=ds>=v.start&&ds<=(v.left||v.end)&&ds.slice(0,7)===m,mk=v.att?.[ds],off=rotOff().includes(d.getDay());
+  return`<div class="attcal"><h4>${f.toLocaleDateString("en-GB",{month:"long",year:"numeric"})}</h4><div class="acg">${["M","T","W","T","F","S","S"].map(x=>`<span class="acgh">${x}</span>`).join("")}${cells.slice(0,rowsN*7).map(d=>{const ds=iso(d),inR=ds>=v.start&&ds<=(v.left||v.end)&&ds.slice(0,7)===m,mk=v.att?.[ds],off=rotIsOff(d);
    if(!inR)return`<span class="acd out">${ds.slice(0,7)===m?d.getDate():""}</span>`;const cls=mk?"a-"+mk.s:off?"a-off":ds<t?"a-miss":"";
-   return`<button class="acd ${cls} ${ds===t?"today":""}" data-attcyc="${v.id}|${ds}" ${can&&ds<=t?"":"disabled"} title="${fd(ds)}: ${mk?AT_L[mk.s]+(mk.t?" at "+mk.t:"")+(mk.by?" · "+mk.by:""):off?"Weekly off":ds<t?"Not marked (absent)":""}">${d.getDate()}</button>`}).join("")}</div></div>`}).join("")}
+   return`<button class="acd ${cls} ${ds===t?"today":""}" data-attcyc="${v.id}|${ds}" ${can&&ds<=t?"":"disabled"} title="${fd(ds)}: ${mk?AT_L[mk.s]+(mk.t?" at "+mk.t:"")+(mk.by?" · "+mk.by:""):off?esc(rotOffWhy(d)):ds<t?"Not marked (absent)":""}">${d.getDate()}</button>`}).join("")}</div></div>`}).join("")}
 const obsDocBtn=x=>!x?"Not uploaded":typeof x==="string"?`<button class="btn link" data-act="doc-open" data-path="${esc(x)}">Open</button>`:x.path?`<button class="btn link" data-act="doc-open" data-path="${esc(x.path)}">Open</button>`:`<span class="subt">${esc(x.name||"file")}</span>`;
 const OBS_DOCS=[["photo","Photograph"],["cnic","CNIC (front)"],["cnic2","CNIC (back)"],["idcard","Institute ID card"],["letter","Letter from the institute"],["degree","Degree"],["signed","HOD-signed application"],["order","Office order"]];
 function obsDocsHtml(v){const D=v.docs||{},need=v.attached===false?["photo","cnic","degree"]:v.attached===true?["photo","cnic","idcard","letter"]:["cnic"];
@@ -7703,7 +7685,7 @@ setInterval(dayCheck,60000);document.addEventListener("visibilitychange",()=>{if
 {const _c=closeSheet;closeSheet=function(){_c();if(UI.dayStale){UI.dayStale=0;setTimeout(render,0)}}}
 
 /* 3 · new version available */
-const APP_BUILD="03437cdf9db0";
+const APP_BUILD="3b6ef6fec632";
 let VER={seen:0,shown:0};
 function verCheck(force){if(typeof LIVE==="undefined"||!LIVE||APP_BUILD.indexOf("_")===0||VER.shown)return;const t=Date.now();if(!force&&t-VER.seen<10*60000)return;VER.seen=t;
  fetch("index.html?vc="+t,{cache:"no-store"}).then(r=>r.ok?r.text():"").then(h=>{const m=h.match(/const APP_BUILD="([0-9a-f]{8,})"/);if(m&&m[1]!==APP_BUILD)verNew()}).catch(()=>{})}
@@ -7828,7 +7810,7 @@ function vAccr(){const R=acRows(),can=!isViewer(),tab=AC_TABS.includes(UI.acTab)
   return`<section class="panel ac-card" data-acspec="${esc(sn.toLowerCase())}" ${q&&!sn.toLowerCase().includes(q)?"hidden":""}><div class="ac-h"><h3>${esc(sn)}</h3>${sp&&sp.title?`<span class="subt">${esc(sp.title)}</span>`:""}</div>
    <div class="ac-progs">${P.map(r=>acProgBox(r,can)).join("")}</div></section>`}).join(""):`<p class="empty panel">Nothing here.</p>`}
   <p class="empty panel" id="ac-none" ${specs.some(sn=>!q||sn.toLowerCase().includes(q))?"hidden":""}>No specialty matches the search.</p></div>
- ${noProg.length?`<p class="subt">No programme set for ${noProg.map(s=>esc(s.name)).join(", ")}. Add the programme durations in Settings → Specialties, or use "Add programme".</p>`:""}`}
+ ${noProg.length?`<p class="subt">No programme set for ${noProg.map(s=>esc(s.name)).join(", ")}. Add the programme durations in Settings → Specialties and rotations, or use "Add programme".</p>`:""}`}
 if(!document.getElementById("ac-css"))document.head.insertAdjacentHTML("beforeend",`<style id="ac-css">
 .ac-bar{display:grid;gap:10px;padding:12px}.ac-bar .chips{display:flex;flex-wrap:wrap;gap:6px}.ac-bar input{width:100%;min-width:0;box-sizing:border-box}
 .ac-list{display:grid;gap:12px;margin-top:12px}.ac-card{display:grid;gap:10px;padding:14px;min-width:0}.ac-card[hidden],#ac-none[hidden]{display:none}
@@ -7927,6 +7909,7 @@ if(!document.getElementById("inst-css"))document.head.insertAdjacentHTML("before
 
 /* =====================================================================
    P59 · SETTINGS: GROUPED, SEARCHABLE, MORE TO ADJUST
+   (the areas, their order and the look are in p124.js)
    The Settings page was one long scroll. Its sections are now in
    groups: a menu on the left (computer) or a row of buttons (phone),
    with "Find a setting" searching every group. Sections added later
@@ -7963,12 +7946,12 @@ function stRotOffPanel(){const D=["Sunday","Monday","Tuesday","Wednesday","Thurs
  return`<div class="panel" id="set-rotoff" style="display:grid;gap:8px"><h3 style="margin:0">Weekly off days</h3><p style="margin:0">Rotating trainees and observers: <b>${rotOff().map(d=>D[d]).join(", ")||"none"}</b>. Not counted as working days.</p>
  <div class="actions" style="justify-content:flex-start"><button class="btn small" data-act="st-rotoff">Change</button></div></div>`}
 function stFormsPanel(){const ks=["pgt","sur","rot"].filter(k=>typeof formCfg==="function"&&FORM_DEF[k]);
- const row=k=>{const c=formCfg(k),op=formIsOpen(c);return`<tr><td><b>${esc(formName(k))}</b>${c.close?`<div class="subt">closes ${fd(c.close)}</div>`:""}</td><td><span class="pill ${op?"p-ric":"p-done"}">${op?"Open":"Closed"}</span></td>
-  <td><span class="actions"><button class="btn small" data-act="form-edit" data-k="${k}">Edit</button><button class="btn small" data-act="form-qr" data-k="${k}">QR</button><button class="btn small" data-act="form-copy" data-k="${k}">Copy link</button></span></td></tr>`};
+ const row=k=>{const c=formCfg(k),op=formIsOpen(c);return`<div class="st-row st-form"><span><b>${esc(formName(k))}</b><span class="pill ${op?"p-ric":"p-done"}">${op?"Open":"Closed"}</span>${c.close?`<small>closes ${fd(c.close)}</small>`:""}</span>
+  <span class="actions"><button class="btn small" data-act="form-edit" data-k="${k}">Edit</button><button class="btn small" data-act="form-qr" data-k="${k}">QR</button><button class="btn small" data-act="form-copy" data-k="${k}">Copy link</button></span></div>`};
  const oc=typeof obsCfg==="function"?obsCfg():null;
  return`<div class="panel" id="set-forms" style="display:grid;gap:10px"><h3 style="margin:0">Online forms</h3>
- <div class="tblwrap"><table><thead><tr><th>Form</th><th>Status</th><th></th></tr></thead><tbody>${ks.map(row).join("")}
- ${oc?`<tr><td><b>Observership application</b><div class="subt">fees, attendance time, categories</div></td><td><span class="pill ${formIsOpen(oc)?"p-ric":"p-done"}">${formIsOpen(oc)?"Open":"Closed"}</span></td><td><span class="actions"><button class="btn small" data-act="st-obscfg">Edit</button></span></td></tr>`:""}</tbody></table></div>
+ <div>${ks.map(row).join("")}
+ ${oc?`<div class="st-row st-form"><span><b>Observership application</b><span class="pill ${formIsOpen(oc)?"p-ric":"p-done"}">${formIsOpen(oc)?"Open":"Closed"}</span><small>fees, attendance time, categories</small></span><span class="actions"><button class="btn small" data-act="st-obscfg">Edit</button></span></div>`:""}</div>
  <p class="subt" style="margin:0">Edit opens or closes a form, sets a closing date and the message shown to people filling it in.</p></div>`}
 function stDevicePanel(){return`<div class="panel" id="set-device" style="display:grid;gap:8px"><h3 style="margin:0">My preferences</h3><p style="margin:0">Light or dark look, text size, compact lists, which pages show in the menu and which sections show on the dashboard. These apply only to this phone or computer.</p>
  <div class="actions" style="justify-content:flex-start"><button class="btn small primary" data-act="prefs">Open my preferences</button></div></div>`}
@@ -7984,31 +7967,25 @@ function stSpecTidy(R){const t=R.querySelector("#set-spec table");if(!t)return;c
  const th=[...t.querySelectorAll("thead th")];th[iP].textContent="Trainees";th[iP].classList.remove("num");[th[iL],th[iF],th[iS]].forEach(x=>x.remove());t.classList.add("st-spec")}
 {const _v=vSettings;vSettings=function(){const t=document.createElement("template");t.innerHTML=_v();const R=t.content;
  const chips=R.querySelector(".chips");if(chips&&chips.querySelector("[data-jump],[data-act='prefs']"))chips.remove();
- const hp=R.querySelector(".head p");if(hp&&/Replaces the Settings tab/.test(hp.textContent))hp.textContent="Changes apply across the app at once, for everyone. Choose a group, or find a setting by name.";
+ const hp=R.querySelector(".head p");if(hp&&/Replaces the Settings tab/.test(hp.textContent))hp.textContent="Changes apply at once, for everyone. Choose an area, or find a setting by name.";
  stSpecTidy(R);
  const thr=R.querySelector("#set-thr");if(thr)thr.insertAdjacentHTML("afterend",stMorePanel());
  const extra=document.createElement("template");extra.innerHTML=stRotOffPanel()+stFormsPanel()+stDevicePanel();R.append(extra.content);
+ stRework(R);/* p124: the panels in their present shape */
  const head=R.querySelector(".head");const used=new Set(),grp=ST_GROUPS.map(([k,l,d,ids])=>{const P=ids.map(id=>R.querySelector("#"+id)).filter(Boolean);P.forEach(p=>used.add(p));return[k,l,d,P]});
  const other=[...R.querySelectorAll(".panel")].filter(p=>!used.has(p)&&!p.parentElement.closest(".panel"));if(other.length)grp.push(["other","Other","Other settings.",other]);
- const G=grp.filter(g=>g[3].length),cur=G.some(g=>g[0]===UI.setTab)?UI.setTab:(stLast()||G[0][0]);UI.setTab=G.some(g=>g[0]===cur)?cur:G[0][0];
- return`${head?head.outerHTML:"<div class=\"head\"><div><h2>Settings</h2></div></div>"}
- <div class="st-wrap"><nav class="st-nav" aria-label="Settings groups"><input type="search" id="st-q" placeholder="Find a setting" autocomplete="off" value="${esc(UI.setQ||"")}">
-  <div class="st-tabs">${G.map(([k,l])=>`<button class="st-tab" data-sttab="${k}" aria-pressed="${k===UI.setTab}">${esc(l)}</button>`).join("")}</div></nav>
-  <div class="st-body">${G.map(([k,l,d,P])=>`<section class="st-grp" data-stgrp="${k}" ${k===UI.setTab?"":"hidden"}><div class="st-gh"><h3>${esc(l)}</h3><p class="subt">${esc(d)}</p></div>${P.map(p=>p.outerHTML).join("")}</section>`).join("")}
-  <p class="empty panel" id="st-none" hidden>No setting matches the search.</p></div></div>`}}
+ return stLayout(head?head.outerHTML:`<div class="head"><div><h2>Settings</h2></div></div>`,grp.filter(g=>g[3].length))}}
 const stLast=()=>{try{return localStorage.getItem("dme-set-tab")}catch(e){return null}};
-function stShow(k){UI.setTab=k;try{localStorage.setItem("dme-set-tab",k)}catch(e){}document.querySelectorAll("main .st-tab").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.sttab===k)));
- document.querySelectorAll("main .st-grp").forEach(s=>s.hidden=s.dataset.stgrp!==k);const n=document.querySelector("main .st-body");if(n&&innerWidth<800)n.scrollIntoView({block:"start",behavior:"smooth"})}
 /* search: every section in every group whose text matches; the group headings stay for context */
 function stFind(q){q=(q||"").trim().toLowerCase();UI.setQ=q;const G=[...document.querySelectorAll("main .st-grp")];let n=0;
  if(!q){G.forEach(s=>{s.hidden=s.dataset.stgrp!==UI.setTab;s.querySelectorAll(".panel").forEach(p=>p.hidden=false)});document.querySelectorAll("main .st-tab").forEach(b=>b.disabled=false);const e=document.getElementById("st-none");if(e)e.hidden=true;return}
  G.forEach(s=>{const gl=s.querySelector(".st-gh").textContent.toLowerCase().includes(q);let any=false;
-  s.querySelectorAll(":scope > .panel").forEach(p=>{const hit=gl||[p.textContent,...[...p.querySelectorAll("input,select,textarea")].map(i=>(i.placeholder||"")+" "+(i.value||""))].join(" ").toLowerCase().includes(q);p.hidden=!hit;if(hit){any=true;n++}});s.hidden=!any});
+  s.querySelectorAll(":scope > .panel").forEach(p=>{const hit=gl||[p.textContent,...[...p.querySelectorAll("input,select,textarea")].map(i=>(i.placeholder||"")+" "+(i.value||""))].join(" ").toLowerCase().includes(q);p.hidden=!hit;if(hit){any=true;n++;if(p.tagName==="DETAILS")p.open=true}});s.hidden=!any});
  document.querySelectorAll("main .st-tab").forEach(b=>{const s=document.querySelector(`main .st-grp[data-stgrp="${b.dataset.sttab}"]`);b.disabled=!!(s&&s.hidden)});
  const e=document.getElementById("st-none");if(e)e.hidden=n>0}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-sttab],[data-act='st-defaults'],[data-act='st-rotoff'],[data-act='st-obscfg'],[data-jump]");if(!b||!DB||route.v!=="settings")return;
- if(b.dataset.sttab){const q=document.getElementById("st-q");if(q&&q.value){q.value="";stFind("")}stShow(b.dataset.sttab);return}
- if(b.dataset.jump){const g=ST_GROUPS.find(x=>x[3].includes(b.dataset.jump));if(g){e.preventDefault();e.stopImmediatePropagation();stShow(g[0]);const p=document.getElementById(b.dataset.jump);if(p)p.scrollIntoView({block:"start"})}return}
+ if(b.dataset.sttab){e.preventDefault();const q=document.getElementById("st-q");if(q&&q.value){q.value="";stFind("")}stShow(b.dataset.sttab,true);return}
+ if(b.dataset.jump){const g=ST_GROUPS.find(x=>x[3].includes(b.dataset.jump));if(g){e.preventDefault();e.stopImmediatePropagation();stShow(g[0],true);const p=document.getElementById(b.dataset.jump);if(p)p.scrollIntoView({block:"start"})}return}
  const a=b.dataset.act;if(isViewer())return;
  if(a==="st-rotoff")return sheetRotOff();if(a==="st-obscfg")return sheetObsCfg();
  if(a==="st-defaults"){if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Tap again to restore the defaults";return}
@@ -8018,21 +7995,11 @@ document.addEventListener("input",e=>{if(e.target.id==="st-q")stFind(e.target.va
 {const _r=render;render=function(){const r=_r.apply(this,arguments);if(route.v==="settings"&&UI.setQ)setTimeout(()=>stFind(UI.setQ),0);return r}}
 
 if(!document.getElementById("st-css"))document.head.insertAdjacentHTML("beforeend",`<style id="st-css">
-.st-wrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:start}
-.st-nav{position:sticky;top:calc(var(--abh,64px) + 10px);display:grid;gap:10px;align-self:start}
-.st-nav input{width:100%;box-sizing:border-box;min-width:0}
-.st-tabs{display:grid;gap:2px}
-.st-tab{all:unset;cursor:pointer;padding:9px 12px;border-radius:8px;font-weight:600;color:var(--ink);font-size:14.5px}
-.st-tab:hover{background:var(--sunk)}.st-tab[aria-pressed="true"]{background:var(--brand-soft);color:var(--brand)}.st-tab:focus-visible{outline:2px solid var(--brand)}.st-tab:disabled{opacity:.35;cursor:default}
-.st-body{display:grid;gap:12px;min-width:0}.st-grp{display:grid;gap:12px;min-width:0}.st-grp[hidden],.st-grp .panel[hidden],#st-none[hidden]{display:none}
-.st-gh h3{margin:0}.st-gh p{margin:2px 0 0}
 .st-grp .cols.two{display:contents}
 .st-spec td{white-space:normal;vertical-align:top}.st-spec td:last-child{white-space:nowrap;text-align:right}.st-spec .code{white-space:normal}
-@media (max-width:800px){.st-wrap{grid-template-columns:1fr}
+@media (max-width:800px){
  .st-spec thead{display:none}.st-spec,.st-spec tbody,.st-spec tr,.st-spec td{display:block;width:auto}.st-spec tr{padding:10px 14px;border-bottom:1px solid var(--line)}.st-spec td{border:0;padding:2px 0}
- .st-spec td[data-l]::before{content:attr(data-l) ": ";color:var(--muted);font-size:13px}.st-spec td:last-child{text-align:left;padding-top:6px}.st-nav{position:static}
- .st-tabs{display:flex;flex-wrap:wrap;gap:6px}
- .st-tab{white-space:nowrap;border:1px solid var(--line2);border-radius:999px;padding:6px 12px;font-size:13.5px;background:var(--surface)}}
+ .st-spec td[data-l]::before{content:attr(data-l) ": ";color:var(--muted);font-size:13px}.st-spec td:last-child{text-align:left;padding-top:6px}}
 </style>`);
 
 /* =====================================================================
@@ -8350,7 +8317,7 @@ document.addEventListener("click",e=>{const b=e.target.closest('[data-act="rotfi
 {const _e=extraAttn;extraAttn=function(){const o=_e();const L=rotFixList();if(L.length)o.unshift([L.length,"bad",`trainee record${L.length>1?"s":""} to check (rotation form fault)`,L.slice(0,3).map(x=>"Dr. "+x.p.name).join(", "),"datacheck"]);return o}}
 
 /* =====================================================================
-   P67 · HEALTH CHECK, PROBLEMS LOG, STORAGE USAGE (Settings → Data and backup)
+   P67 · HEALTH CHECK, PROBLEMS LOG, STORAGE USAGE (Settings → Backup and data)
    1. Problems log: every "Part of this page could not be shown" and any
       other error in the app's own code is saved (collection "errs"; one
       record per page and reason, with a count), so it can be seen and
@@ -8443,7 +8410,7 @@ function usagePanel(){const U=UI.usage||(typeof LIVE==="undefined"||!LIVE?{local
 /* dashboard: warn at 80% (Admins: sizes are fetched once after the app opens) */
 {const _e=extraAttn;extraAttn=function(){const o=_e();const U=UI.usage;if(U&&!U.err&&!U.local){const pd=(U.db_bytes||0)/(stN("lim_db_mb")*1048576),pf=(U.files_bytes||0)/(stN("lim_files_mb")*1048576);
   if(pd>=.8||pf>=.8)o.unshift([Math.round(Math.max(pd,pf)*100),"bad",`% of the free storage used`,pd>=pf?"Database":"Uploaded files","settings"])}
- const n=errList().filter(r=>!r.fixed).length;if(n&&typeof isAdmin==="function"&&isAdmin())o.push([n,"pause",`problem${n>1?"s":""} recorded in the app`,"Settings → Data and backup → Problems","settings"]);return o}}
+ const n=errList().filter(r=>!r.fixed).length;if(n&&typeof isAdmin==="function"&&isAdmin())o.push([n,"pause",`problem${n>1?"s":""} recorded in the app`,"Settings → Backup and data → Problems","settings"]);return o}}
 setTimeout(()=>{try{if(typeof LIVE!=="undefined"&&LIVE&&typeof isAdmin==="function")setTimeout(function w(){if(document.body.classList.contains("public"))return;if(DB&&DB.pgts){try{if(isAdmin())usageFetch(false)}catch(e){}}else setTimeout(w,3000)},4000)}catch(e){}},0);
 
 /* Settings: the three panels in "Data and backup" */
@@ -8639,7 +8606,7 @@ function pushSetupPanel(){if(!isAdmin())return"";const P=DB.settings.push||{},ur
  const cron=`create extension if not exists pg_cron;\ncreate extension if not exists pg_net;\nselect cron.unschedule('dme-push') where exists (select 1 from cron.job where jobname = 'dme-push');\nselect cron.schedule('dme-push', '* * * * *', $$ select net.http_post(url := '${url}/functions/v1/dme-push', headers := '{"Content-Type": "application/json"}'::jsonb, body := '{}'::jsonb) $$);`;
  UI.pushCron=cron;
  const step=(n,t,body)=>`<li><b>${t}</b><div style="display:grid;gap:6px;margin-top:4px">${body}</div></li>`;
- return`<div class="panel" id="set-pushsetup" style="display:grid;gap:10px"><h3 style="margin:0">Set up phone notifications (once)</h3>
+ return`<details class="panel st-rare" id="set-pushsetup" ${!P.pub||K||UI.psOpen?"open":""}><summary>Set up phone notifications <span class="subt">${P.pub?`done${P.at?" "+fd(dDay(P.at)):""}; open only to do it again`:"once, by the Director"}</span></summary><div style="display:grid;gap:10px;margin-top:10px">
  <p class="subt" style="margin:0">Done once by the Director, about 30 minutes. Everything runs on your Supabase project, within the free plan. Each step has a copy button; in Supabase, paste and press the button named.</p>
  <ol class="nt-steps">
  ${step(1,"Run the database script",`<span>Supabase → SQL Editor → New query → paste → Run.</span><span><button class="btn small" data-act="ps-copy" data-k="sql">Copy the script (10_push.sql)</button></span>`)}
@@ -8651,7 +8618,7 @@ function pushSetupPanel(){if(!isAdmin())return"";const P=DB.settings.push||{},ur
    <span><button class="btn small" data-act="ps-check">Check the function</button> <span class="subt" id="ps-check-out"></span></span>`)}
  ${step(4,"Run it every minute",`<span>SQL Editor → New query → paste → Run. (Needs the pg_cron and pg_net extensions, which the script turns on.)</span><span><button class="btn small" data-act="ps-copy" data-k="cron">Copy the schedule</button></span>`)}
  ${step(5,"Turn it on and test",`<span>Above, under "Phone notifications on this device": Turn on, then Send me a test. Then ask the team to turn it on, each on their own phone.</span>`)}
- </ol></div>`}
+ </ol></div></details>`}
 async function pushMakeKeys(){if(P_KEYGEN)return;P_KEYGEN=1;try{const kp=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign","verify"]);
   const pub=b64u(await crypto.subtle.exportKey("raw",kp.publicKey)),jwk=await crypto.subtle.exportKey("jwk",kp.privateKey);
   DB.settings.push={pub,at:new Date().toISOString(),by:ME};UI.pushKeys={pub,priv:jwk.d};log("Phone notification keys made");persist();UI.pushSt=null;render();ntRefreshPanels()}catch(e){toast("Could not make the keys: "+(e.message||e))}finally{P_KEYGEN=0}}
@@ -8760,7 +8727,7 @@ fxOverlay();
 /* ---------- 3. section buttons, Settings groups, menu groups, folds ---------- */
 document.addEventListener("click",e=>{if(!fxOn())return;
  if(e.target.closest(".secbar [data-sec]")){setTimeout(()=>fxStagger([...document.querySelectorAll("#main .panel[data-sec]:not(.sechide)")],{max:6,d:340}),0);return}
- const st=e.target.closest("main .st-tab");if(st){setTimeout(()=>{const g=document.querySelector(`main .st-grp[data-stgrp="${st.dataset.sttab}"]`);if(g)fxStagger([...g.querySelectorAll(":scope > .panel:not([hidden])")],{max:6,d:340})},0);return}
+ const st=e.target.closest("main [data-sttab]");if(st){setTimeout(()=>{const g=document.querySelector(`main .st-grp[data-stgrp="${st.dataset.sttab}"]`);if(g)fxStagger([...g.querySelectorAll(":scope > .panel:not([hidden]),:scope > .st-cards > .st-card")],{max:6,d:340})},0);return}
  const ng=e.target.closest("#nav .ngb");if(ng){const g=ng.dataset.ng;setTimeout(()=>{const b=document.querySelector(`#nav .ngb[data-ng="${CSS.escape(g)}"]`);if(!b||b.getAttribute("aria-expanded")!=="true")return;const L=[];let n=b.nextElementSibling;
   while(n&&!n.classList.contains("ng")&&!n.classList.contains("navprefs")){if(n.matches("a:not(.nvh)"))L.push(n);n=n.nextElementSibling}
   fxStagger(L,{kf:[{opacity:0,transform:"translateX(-8px)"},{opacity:1,transform:"none"}],d:280,step:22,max:20})},0)}});
@@ -9145,7 +9112,7 @@ input.ws-locked{background:var(--sunk);color:var(--ink);cursor:not-allowed}
       come from the specialty's rule, and can be set by hand for each PGT
       (the form opens filled in from the rule). A PGT can also be kept at
       RIC for the whole training (p.noRot), whatever the specialty rule.
-   2. Rotation rules: a table in Settings → Specialties and programmes
+   2. Rotation rules: a table in Settings → Specialties and rotations
       (rotates or not; FCPS years outside first; UHS years at RIC first,
       then years outside). Changing a rule moves every PGT whose dates
       were not set by hand. The return date now follows the rule
@@ -9176,7 +9143,7 @@ const preRot=p=>DB.rots.filter(r=>r.pid===p.id).sort((a,b)=>a.start<b.start?1:-1
 /* ---------- 1 and 3: the Rotations panel on the PGT's profile ---------- */
 function rotPanelHtml(p){const c=CUR.get(p.id)||cur(p),sp=specOf(p.spec)||{},can=!isViewer()&&p.reg!=="Pending",r=preRot(p),T=trOf(p.id);
  let pre;
- if(!sp.rotational)pre=`<p style="margin:0">None: ${esc(p.spec)} trains entirely at RIC <span class="subt">(rule in Settings → Specialties and programmes)</span>.</p>`;
+ if(!sp.rotational)pre=`<p style="margin:0">None: ${esc(p.spec)} trains entirely at RIC <span class="subt">(rule in Settings → Specialties and rotations)</span>.</p>`;
  else if(p.noRot)pre=`<p style="margin:0">None: kept at RIC for the whole training (set for this PGT).</p>${can?`<div class="actions" style="justify-content:flex-start"><button class="btn small" data-act="rr-norot" data-id="${p.id}" data-v="0">Follow the rotation rule again</button></div>`:""}`;
  else{const hand=!!(r&&(r.start||r.ret)),st=!c.rotStart?"":TODAY<P(c.rotStart)?"Not started":c.ret&&TODAY>=P(c.ret)?"Back at RIC":"On rotation";
   pre=`<dl class="kv"><dt>Where</dt><dd>${esc(r&&r.site?siteName(r.site):"Not recorded")}</dd><dt>Dates</dt><dd>${fd(c.rotStart)} – ${fd(c.preRet||c.ret)} ${hand?'<span class="pill p-pause">Set by hand</span>':'<span class="pill p-done">From the rule</span>'}</dd>${st?`<dt>Now</dt><dd>${st}</dd>`:""}</dl>
@@ -9227,14 +9194,15 @@ document.addEventListener("click",e=>{const b=e.target.closest('[data-act="tr-ad
  if(a==="rr-norot"){const p=DB.pgts.find(x=>x.id===b.dataset.id);if(!p)return;if(b.dataset.v==="1")p.noRot=true;else delete p.noRot;
   log(`Dr. ${p.name}: ${p.noRot?"kept at RIC for the whole training (no pre-IMM rotation)":"follows the rotation rule again"}`,"pgt-"+p.id);persist();render();toast("Saved")}});
 /* ---------- 2. rotation rules in Settings ---------- */
-const RR_F=[[0,"FCPS: years outside RIC first","then the rest of the training at RIC"],[2,"UHS: years at RIC first",""],[3,"UHS: then years outside RIC","then the rest at RIC"]];
-function rotRulesPanel(){const S=DB.specs.filter(s=>s.active&&s.teaching),can=isAdmin();
+const RR_F=[[0,"FCPS: years outside RIC first",""],[2,"UHS: years at RIC first",""],[3,"UHS: then years outside RIC",""]];
+function rotRulesPanel(){const A=DB.specs.filter(s=>s.active&&s.teaching),S=A.filter(s=>s.rotational),N=A.filter(s=>!s.rotational),can=isAdmin();
  return`<div class="panel" id="set-rotrules" style="display:grid;gap:10px"><h3 style="margin:0">Rotation rules (pre-IMM)</h3>
- <p class="subt" style="margin:0">Where PGTs spend their first years, before the IMM exam. The dates on each PGT's profile are worked out from these, unless set by hand for that PGT. Changing a rule moves the dates of every PGT that follows it.</p>
+ <p class="subt" style="margin:0">Where PGTs spend their first years, before the IMM exam. The dates on each PGT's profile are worked out from these, unless set by hand for that PGT; the rest of the training is at RIC. Changing a rule moves the dates of every PGT that follows it.</p>
  <div class="tblwrap"><table class="rr-tbl"><thead><tr><th>Specialty</th><th>Rotates</th>${RR_F.map(([i,l,h])=>`<th>${esc(l)}${h?`<div class="subt">${esc(h)}</div>`:""}</th>`).join("")}</tr></thead><tbody>
  ${S.map(s=>{const r=s.rule||[2,3,.5,1.5,3],hasF=s.dur&&s.dur.FCPS,hasU=s.dur&&(s.dur["UHS (MS)"]||s.dur["UHS (MD)"]);
   return`<tr><td><b>${esc(s.name)}</b></td><td><input type="checkbox" data-rrspec="${esc(s.name)}" data-rr="rot" ${s.rotational?"checked":""} ${can?"":"disabled"} aria-label="${esc(s.name)} rotates"></td>
-   ${RR_F.map(([i,l])=>{const off=!s.rotational||(i===0?!hasF:!hasU);return`<td><input type="number" min="0" max="5" step="0.5" style="width:76px" data-rrspec="${esc(s.name)}" data-rr="${i}" value="${r[i]??""}" ${can&&!off?"":"disabled"} aria-label="${esc(s.name)}: ${esc(l)}">${off?`<div class="subt">${!s.rotational?"at RIC":"not offered"}</div>`:""}</td>`}).join("")}</tr>`}).join("")}</tbody></table></div>
+   ${RR_F.map(([i,l])=>{const off=!s.rotational||(i===0?!hasF:!hasU);return`<td><input type="number" min="0" max="5" step="0.5" style="width:76px" data-rrspec="${esc(s.name)}" data-rr="${i}" value="${r[i]??""}" ${can&&!off?"":"disabled"} aria-label="${esc(s.name)}: ${esc(l)}">${off?`<div class="subt">not offered</div>`:""}</td>`}).join("")}</tr>`}).join("")||`<tr><td colspan="5" class="subt">No specialty rotates outside RIC.</td></tr>`}</tbody></table></div>
+ ${N.length?`<div class="rr-stay"><b>Whole training at RIC</b>${can?` <span class="subt">tick one if its PGTs start to rotate</span>`:""}<div class="chips">${N.map(s=>`<label class="chip"><input type="checkbox" data-rrspec="${esc(s.name)}" data-rr="rot" ${can?"":"disabled"} aria-label="${esc(s.name)} rotates"> ${esc(s.name)}</label>`).join("")}</div></div>`:""}
  ${can?"":`<p class="subt" style="margin:0">Only an Admin can change the rules.</p>`}</div>`}
 document.addEventListener("change",e=>{const t=e.target;if(!t.dataset||!t.dataset.rr||!DB||!isAdmin())return;const s=specOf(t.dataset.rrspec);if(!s)return;
  if(t.dataset.rr==="rot"){s.rotational=t.checked;log(`Rotation rule: ${s.name} ${s.rotational?"rotates":"trains entirely at RIC"}`)}
@@ -9303,7 +9271,8 @@ document.addEventListener("click",e=>{if(route.v!=="kiosk")return;let v=null;con
 if(typeof ARR_COLLS!=="undefined"&&!ARR_COLLS.includes("bioex"))ARR_COLLS.push("bioex");
 const BIO_DEF={start:"08:00",grace:15,min:6,off:[0],day:"05:00"};
 const bioCfg=()=>({...BIO_DEF,...((DB.settings&&DB.settings.bio)||{})});
-const bioHol=()=>(DB.settings&&DB.settings.bioHol)||[];
+/* every day off for everyone: days marked here and the public holidays list (p124) */
+const bioHol=()=>holDays();
 const bioEx=()=>{if(!DB.bioex)DB.bioex=[];return DB.bioex};
 const BIO_EXW=["Forgot to punch","Machine not working","Official duty (exam, workshop, meeting)","Post-call / night duty","Other"];
 const bioAdd=(d,n)=>{const x=P(d);x.setDate(x.getDate()+n);return iso(x)};
@@ -9374,7 +9343,7 @@ function bioDayHtml(){const D=UI.bioD;if(!bioHave(D,D))return`<div class="panel"
  const show=R.filter(r=>F==="All"||(F==="Not on duty"?!!r.why:F==="Present"?(r.st==="Present"||r.st==="Late"):r.st===F)).sort((a,b)=>(a.why?1:0)-(b.why?1:0)||specIdx(a.p.spec)-specIdx(b.p.spec)||a.p.name.localeCompare(b.p.name));
  const off=bioHol().includes(D)?"Holiday":bioCfg().off.includes(P(D).getDay())?"Weekly off":"";
  return`${BIO.err?`<div class="flag">${esc(BIO.err)}</div>`:""}
- <div class="panel" style="display:grid;gap:10px"><div class="head"><h3 style="margin:0">${P(D).toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}${off?` · <span class="pill p-done">${off}</span>`:""}</h3>${can?`<button class="btn small" data-act="bio-hol">${bioHol().includes(D)?"Not a holiday":"Mark as holiday"}</button>`:""}</div>
+ <div class="panel" style="display:grid;gap:10px"><div class="head"><h3 style="margin:0">${P(D).toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}${off?` · <span class="pill p-done">${off==="Holiday"?esc(holLabel(D)):off}</span>`:""}</h3>${can?`<button class="btn small" data-act="bio-hol">${bioHol().includes(D)?"Not a holiday":"Mark as holiday"}</button>`:""}</div>
   <div class="chips">${["All",...KS].map(k=>`<button class="chip" data-biof="${k}" aria-pressed="${F===k}">${k}${k==="All"?"":`<span class="c">${cnt(k)}</span>`}</button>`).join("")}</div>
   <div class="tblwrap"><table><thead><tr><th>No.</th><th>PGT</th><th>In</th><th>Out</th><th class="num">Hours</th><th>Status</th>${can?"<th></th>":""}</tr></thead><tbody>
   ${show.map(r=>`<tr><td class="code">${esc(r.no||"—")}</td><td><a href="#pgt-${r.p.id}">Dr. ${esc(r.p.name)}</a><div class="subt">${esc(r.p.spec)} · ${esc(r.p.program||"")}</div></td><td>${bioHM(r.first)||"—"}</td><td>${bioHM(r.last)||"—"}</td><td class="num">${r.hrs!=null?r.hrs:"—"}</td>
@@ -9407,7 +9376,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-bioview],[
  if(isViewer())return;
  if(a==="bio-ex"){const p=DB.pgts.find(x=>x.id===t.dataset.id);if(p)sheetBioEx(p,UI.bioD);return}
  if(a==="bio-unex"){const D=UI.bioD;DB.bioex=bioEx().filter(x=>!(x.pid===t.dataset.id&&x.date===D));const p=DB.pgts.find(x=>x.id===t.dataset.id);log(`Attendance: excuse removed for Dr. ${p?p.name:"?"} on ${fd(D)}`,"bio");persist();render();return}
- if(a==="bio-hol"){const D=UI.bioD,h=bioHol().slice(),i=h.indexOf(D);if(i<0)h.push(D);else h.splice(i,1);DB.settings.bioHol=h.sort();log(`Attendance: ${fd(D)} ${i<0?"marked as a holiday":"is not a holiday"}`,"bio");persist();render();return}
+ if(a==="bio-hol"){holToggle(UI.bioD);return}
  if(a==="bio-link")return sheetBioLink(t.dataset.u,t.dataset.n)});
 document.addEventListener("change",e=>{const t=e.target;if(!DB)return;
  if(t.id==="bio-d"&&t.value){UI.bioD=t.value;render()}else if(t.id==="bio-m"&&t.value){UI.bioM=t.value;render()}else if(t.id==="bio-sp"){UI.bioSp=t.value;render()}
@@ -9471,7 +9440,7 @@ document.addEventListener("click",e=>{const w=e.target.closest("[data-bio-who]")
  openSheet(`Machine number · Dr. ${p.name}`,`<label class="f">Machine number <span class="h">the User ID on the fingerprint machine</span><input name="no" value="${esc(p.bioNo??"")}" inputmode="numeric"></label>`,()=>{const v=fv("no");if(v&&!/^[0-9]{1,9}$/.test(v))return fail("Numbers only.");
   const o=v&&DB.pgts.find(x=>x!==p&&String(x.bioNo||"")===v);if(o)return fail(`Number ${v} already belongs to Dr. ${o.name}.`);if(v)p.bioNo=v;else delete p.bioNo;log(`Attendance: machine number for Dr. ${p.name}: ${v||"removed"}`,"pgt-"+p.id);toast("Saved");return true})});
 
-/* ---------- Settings → Biometric attendance ---------- */
+/* ---------- Settings → Attendance ---------- */
 UI.bioNewKey=UI.bioNewKey||null;
 function bioSetPanel(){const c=bioCfg(),can=!isViewer(),adm=isAdmin(),D=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],s=BIO.st;if(LIVE&&!s)bioStatus();
  const keys=s&&!s.error?(s.keys||[]):[];
@@ -9526,7 +9495,7 @@ if(typeof HC_LIST==="object"&&HC_LIST)HC_LIST.bio="vBio";
    4. Task updates: the person who posted one (or an Admin) can delete it.
    5. Accreditation: a programme from the specialty settings can have all
       its entries cleared.
-   Everything removed goes to Settings → Data and backup → Removed records
+   Everything removed goes to Settings → Backup and data → Removed records
    (DB.bin), with Restore. Files stay in storage; only the link is removed.
    ===================================================================== */
 const RM_ARM=(b,txt)=>{if(b.dataset.armed==="1")return true;b.dataset.armed="1";b.dataset.was=b.textContent;b.textContent=txt||"Tap again to remove";setTimeout(()=>{if(b.isConnected&&b.dataset.armed==="1"){b.dataset.armed="";b.textContent=b.dataset.was}},4000);return false};
@@ -9558,13 +9527,13 @@ document.addEventListener("click",e=>{const b=e.target.closest('[data-act="file-
  if(!RM_ARM(b,"Tap again to remove the file"))return;const p=b.dataset.path;if(!fileRemove(p))return;
  const open=b.previousElementSibling&&b.previousElementSibling.matches('[data-act="doc-open"]')?b.previousElementSibling:null;
  const note=document.createElement("span");note.className="subt";note.textContent="removed";if(open)open.replaceWith(note);b.remove();
- toast("File removed. Upload the correct one. (Admins can restore it in Settings → Removed records.)");if(!document.querySelector("#overlay .sheet"))render()});
+ toast("File removed. Upload the correct one. (Admins can restore it in Settings → Backup and data → Removed records.)");if(!document.querySelector("#overlay .sheet"))render()});
 
 /* ---------- 2. exams ---------- */
 {const _v=vExam;vExam=function(){const h=_v(),x=DB.exams.find(e=>e.id===route.id);if(!x||x.practice||!isAdmin())return h;
  return h.replace('<button class="btn" data-act="ex-edit">Edit details</button>','<button class="btn" data-act="ex-edit">Edit details</button><button class="btn danger" data-act="ex-delete">Delete exam</button>')}}
 function sheetExamDelete(x){const n=typeof exCands==="function"?exCands(x).length:0;
- openSheet(`Delete exam · ${x.title}`,`<p style="margin:0">This deletes <b>${esc(x.title)} ${esc(x.session||"")}</b>${n?` with its ${n} candidates, papers and marks`:""}. It goes to <b>Settings → Removed records</b>, where an Admin can restore it.</p>
+ openSheet(`Delete exam · ${x.title}`,`<p style="margin:0">This deletes <b>${esc(x.title)} ${esc(x.session||"")}</b>${n?` with its ${n} candidates, papers and marks`:""}. It goes to <b>Settings → Backup and data → Removed records</b>, where an Admin can restore it.</p>
  <label class="f">Why<select name="why">${opt(REM_WHY)}</select></label><label class="f">Details <span class="h">optional</span><input name="d"></label>`,()=>{
   const why=fv("why")+(fv("d")?`: ${fv("d")}`:"");DB.exams=DB.exams.filter(e=>e!==x);
   binList().unshift({id:uid("B"),kind:"exam",at:new Date().toISOString(),by:ME,why,label:`Exam · ${x.title} ${x.session||""}`.trim(),rec:x});
@@ -9575,7 +9544,7 @@ function sheetExamDelete(x){const n=typeof exCands==="function"?exCands(x).lengt
  return h.replace(/(<select data-rgmove="[^"]+"[^>]*>[\s\S]*?)<\/select>/g,'$1<option value="__rm">Remove (entered by mistake)</option></select>')}}
 document.addEventListener("change",e=>{const t=e.target;if(!t.dataset||!t.dataset.rgmove||t.value!=="__rm")return;e.stopImmediatePropagation();
  const w=DB.workshops.find(x=>x.id===route.id),r=w&&regsOf(w).find(x=>x.id===t.dataset.rgmove);t.value="";if(!w||!r||isViewer())return;const nm=stripOther((r.a&&r.a.name)||"Participant");
- openSheet(`Remove registration · ${nm}`,`<p style="margin:0">This takes <b>${esc(nm)}</b> off the registration list of <b>${esc(w.title)}</b>. Use it for a test, duplicate or wrong entry; for someone who is not coming, move them to Cancelled instead. An Admin can restore it in Settings → Removed records.</p>
+ openSheet(`Remove registration · ${nm}`,`<p style="margin:0">This takes <b>${esc(nm)}</b> off the registration list of <b>${esc(w.title)}</b>. Use it for a test, duplicate or wrong entry; for someone who is not coming, move them to Cancelled instead. An Admin can restore it in Settings → Backup and data → Removed records.</p>
  <label class="f">Why<select name="why">${opt(REM_WHY)}</select></label>`,()=>{w.regs=regsOf(w).filter(x=>x!==r);
   binList().unshift({id:uid("B"),kind:"reg",at:new Date().toISOString(),by:ME,why:fv("why"),label:`Registration · ${nm} · ${w.title}`,rec:{wid:w.id,reg:r}});
   if(typeof wlog==="function")wlog(w,`${nm} removed from the registration list (${fv("why")})`);regSync(w);log(`Workshop registration removed: ${nm}, ${w.title}`,"ws-"+w.id);toast("Removed");return true},"Remove")},true);
@@ -9616,7 +9585,7 @@ if(!document.getElementById("p75-css"))document.head.insertAdjacentHTML("beforee
 
 /* =====================================================================
    P76 · MACHINE NUMBERS BY RULES, NAMES ON THE MACHINE, START OVER
-   - Numbering rules (Settings → Biometric attendance → Machine numbers):
+   - Numbering rules (Settings → Attendance → Machine numbers):
      reserved numbers (e.g. 1–10 for DME&T staff), the first number, the
      order (6 choices) and either one continuous list or a block per
      specialty (each with its own first number). "Give numbers to PGTs
@@ -9689,7 +9658,7 @@ function bioNumPanel(){const R=bioNum(),can=!isViewer(),B=bioBlockStarts(),specs
  <h3 style="margin:6px 0 0">Names on the machine</h3>
  <p class="subt" style="margin:0">The office computer puts each PGT's number and name on the machine, with a short specialty tag${ex?`, e.g. <span class="code">${esc(bioMachineName(ex))}</span>`:""}. Staff then only register the fingerprints there. Up to 24 letters.</p>
  <div class="tblwrap"><table><thead><tr><th>Specialty</th><th>Tag</th></tr></thead><tbody>${specs.map(s=>`<tr><td>${esc(s)}</td><td><input style="width:90px" maxlength="6" data-biotag="${esc(s)}" value="${esc(bioTag(s))}" ${can?"":"disabled"}></td></tr>`).join("")}</tbody></table></div>
- ${isAdmin()?`<h3 style="margin:6px 0 0">Start over</h3><p class="subt" style="margin:0">Before attendance starts counting: deletes the punches received so far, excuses and holidays, and can renumber everyone by the rules.</p><div class="actions" style="justify-content:flex-start"><button class="btn small danger" data-act="bio-reset">Start over</button></div>`:""}</div>`}
+ ${isAdmin()?`<h3 style="margin:6px 0 0">Start over</h3><p class="subt" style="margin:0">Before attendance starts counting: deletes the punches received so far, excuses and days marked as a holiday, and can renumber everyone by the rules.</p><div class="actions" style="justify-content:flex-start"><button class="btn small danger" data-act="bio-reset">Start over</button></div>`:""}</div>`}
 document.addEventListener("change",e=>{const t=e.target;if(!DB||isViewer()||!t.dataset)return;
  if(t.dataset.bionum||t.dataset.bioblock!=null||t.dataset.biotag!=null){const c={...((DB.settings&&DB.settings.bio)||{})},R={...bioNum(),blocks:{...(bioNum().blocks||{})}};c.tags={...(c.tags||{})};let what="";
   if(t.dataset.bionum){const k=t.dataset.bionum;let v=t.value.trim();if(k==="start"||k==="block"){v=+v;if(!(v>0)){toast("Enter a number");return}}if(k==="reserved"&&v&&!bioReservedSet(v).size){toast("Write numbers like 1-10, 99");return}R[k]=v;what=`machine numbers: ${k} ${v}`}
@@ -9701,7 +9670,7 @@ document.addEventListener("change",e=>{const t=e.target;if(!DB||isViewer()||!t.d
 document.addEventListener("click",e=>{const b=e.target.closest('[data-act="bio-reset"]');if(!b||!DB||!isAdmin())return;
  openSheet("Start over",`<p style="margin:0">Use this once, before attendance starts counting. Choose what to clear:</p>
  <label class="check2"><input type="checkbox" name="punch" checked> Delete all punches received so far${LIVE?" (punches older than now still stored on the machine are ignored too)":""}</label>
- <label class="check2"><input type="checkbox" name="ex" checked> Delete excuses and holidays marked</label>
+ <label class="check2"><input type="checkbox" name="ex" checked> Delete excuses and the days marked as a holiday one by one (the public holidays list in Settings stays)</label>
  <label class="check2"><input type="checkbox" name="renum" checked> Give every PGT a new machine number by the rules</label>
  <p class="subt" style="margin:0">People already on the machine stay there; with new numbers, the office computer adds the new numbers and names. Delete old test entries on the machine itself if needed (Menu → User Mgt).</p>`,()=>{
   const want=n=>document.querySelector(`#sheetform [name="${n}"]`).checked,done=[];
@@ -9726,7 +9695,7 @@ document.addEventListener("click",e=>{const b=e.target.closest('[data-act="bio-r
    P77 · FINGERPRINT ATTENDANCE: STAFF AND OTHERS, NEW PGTS, PROFILE %,
          ENROLMENT LIST WITH FILTERS
    - Staff and others (not PGTs) on the numbers kept free (e.g. 1–10):
-     Settings → Biometric attendance → Staff and others (DB.settings.bio.
+     Settings → Attendance → Staff and others (DB.settings.bio.
      people). The bridge puts them on the machine too (14_bio_people.sql);
      the attendance page shows them in their own table.
    - New PGTs get a machine number by the rules automatically (Admins'
@@ -10787,7 +10756,7 @@ document.addEventListener("click",e=>{const b=e.target.closest('[data-act="tn-la
   ids.forEach(id=>{const t=DB.tasks.find(x=>x.id===id);if(t)tnAsk(t,"app")});toast(`${ids.length} update request${ids.length===1?"":"s"} sent as notifications`);return true},"Send notifications")});
 /* =====================================================================
    P86 · DUTY HOURS FOR PGT ATTENDANCE, AND THE WEEKLY REVIEW BY DUTY
-   - Duty hours (Settings → Fingerprint attendance), editable:
+   - Duty hours (Settings → Attendance), editable:
        Morning station 08:00–14:00 (the usual duty),
        Evening ER with morning station 08:00–21:00,
        Night ER with morning station 08:00–08:00 next day (post-call off),
@@ -11009,7 +10978,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest('[data-act=
      use the second address (the Cloudflare forwarder) at once, and test
      the connection (check.html).
    - A start that took more than 15 s, or needed the CDN or the forwarder,
-     is noted under Settings → Data and backup → Problems (kind
+     is noted under Settings → Backup and data → Problems (kind
      "Start-up"), so the office can see how often it happens.
    ===================================================================== */
 const SUPA_LOCAL="lib-supabase.js";
@@ -11035,7 +11004,7 @@ function startReport(){try{if(!DB||typeof errLog!=="function")return;const s=Mat
  if(!bits.length)return;errLog("#start",s>15?"Slow start (over 15 seconds)":via==="proxy"?"Started through the second address":"Database library came from the CDN",`${bits.join("; ")} · ${navigator.connection&&navigator.connection.effectiveType?"network "+navigator.connection.effectiveType+" · ":""}${new Date().toLocaleString("en-GB")}`,"Start-up")}catch(e){}}
 {const _a=afterLogin;afterLogin=async function(){const r=await _a.apply(this,arguments);startDone();setTimeout(startReport,4000);return r}}
 /* ---------- Staff and others: are they on the machine yet? (p88; no new SQL) ----------
-   Settings → Fingerprint attendance → Staff and others on the machine shows, for each person, whether their number
+   Settings → Attendance → Staff and others on the machine shows, for each person, whether their number
    is on the machine now (from the machine's list of people the office computer sends: BIO.users) and a line on
    what the office computer last did with names (when it last checked, names waiting, the reason names could not
    be put on the machine, numbers the machine refused; bridge 1.2 reports these in its info: nameerr, refused). */
@@ -11408,7 +11377,7 @@ EXPORTS.expol=()=>{const A=expAll().filter(o=>o.c.active!==false&&!o.c.departed)
      15 seconds. The page asks for news every 3 seconds while a request is waiting, else every 30 seconds.
    - people: Staff and others on the machine (bioPeoplePanel, p77/p88); numbers: Machine numbers, names, start over
      (bioNumPanel, p76/p77); computer: the office computers and their keys (the second half of bioSetPanel).
-   These three are no longer in Settings; Settings → Fingerprint attendance keeps the attendance rules and links here.
+   These three are no longer in Settings; Settings → Attendance keeps the attendance rules and links here.
    Prototype: requests are carried out at once on the made-up machine list (DB.bioUsers, DB.bioCmdLocal). */
 UI.zkTab=UI.zkTab||"machine";UI.zkQ=UI.zkQ||"";UI.zkF=UI.zkF||"all";
 const ZK={list:[],info:null,asks:[],at:0,busy:false,missing:false};
@@ -11485,7 +11454,7 @@ function zkMachineTab(){const can=!isViewer(),adm=isAdmin(),U=(BIO.users||[]).sl
   ${adm&&!A&&U.length?`<p class="subt" style="padding:0 14px 12px;margin:0">Press <b>Machine information</b> to see who is a machine admin and change it.</p>`:""}</div>
  <details class="panel" id="zk-reqs" ${zkWaiting()?"open":""}><summary style="cursor:pointer;font-weight:700">Requests to the machine · ${ZK.list.length}${zkWaiting()?' <span class="pill p-pause">waiting</span>':""}</summary>
   ${last.length?`<div class="tblwrap" style="margin-top:8px"><table><thead><tr><th>When</th><th>Request</th><th>Result</th>${can?"<th></th>":""}</tr></thead><tbody>${last.map(c=>`<tr><td>${fdt(c.at)}<div class="subt">${esc(String(c.by||"").replace(/@.*/,""))}</div></td><td>${esc(zkReqTxt(c))}</td><td>${zkPill(c)}<div class="subt">${esc(zkResTxt(c))}</div></td>${can?`<td>${c.status==="wait"?`<button class="btn small" data-act="zk-cancel" data-id="${c.id}">Cancel</button>`:""}</td>`:""}</tr>`).join("")}</tbody></table></div>`:`<p class="subt">No requests yet.</p>`}</details>`}
-/* Settings → Fingerprint attendance keeps the rules; the office computer part moves to this page */
+/* Settings → Attendance keeps the rules; the office computer part moves to this page */
 const ZK_PC_H='<h3 style="margin:6px 0 0">The office computer that sends punches</h3>';
 function zkSplitSet(){const h=bioSetPanel();let i=h.indexOf(ZK_PC_H);if(i<0)return["",h];const so=h.lastIndexOf('<p class="subt" style="margin:0">Started over on',i);if(so>=0&&i-so<400)i=so;const end=h.lastIndexOf("</div>");return[h.slice(0,i),h.slice(i,end)]}
 {const _b=bioSetPanel;bioSetPanel=function(){const h=_b();if(ZK_IN)return h;const i=h.indexOf(ZK_PC_H);if(i<0)return h;let j=i;const so=h.lastIndexOf('<p class="subt" style="margin:0">Started over on',i);if(so>=0&&i-so<400)j=so;
@@ -11708,7 +11677,7 @@ function bioDutyHtml(){const can=!isViewer(),dis=can?"":"disabled",W=bdDuties(),
   <label class="f">Left early: more than (minutes) before the duty ends<input type="number" min="0" max="240" data-bdnum="early" value="${esc(o.early)}" ${dis}></label>
   <label class="f">Second punch ignored within (minutes) <span class="h">pressed twice</span><input type="number" min="0" max="60" data-bdnum="dup" value="${esc(bdDup())}" ${dis}></label>
   <label class="f">A day runs from <span class="h">for night duty</span><input type="time" data-bioset="day" value="${esc(o.day)}" ${dis}></label></div>
-  <p class="subt" style="margin:0">Weekly off days and holidays: Settings → Fingerprint attendance, and "Mark as holiday" on the Day view.</p></div>`}
+  <p class="subt" style="margin:0">Weekly off days and public holidays: <a href="#settings" data-stgo="cal">Settings → Holidays and off days</a>, or "Mark as holiday" on the Day view.</p></div>`}
 
 /* ---------- date range ---------- */
 function rgDefault(){const t=iso(TODAY);if(!UI.rgT)UI.rgT=t;if(!UI.rgF)UI.rgF=t.slice(0,8)+"01";if(UI.rgF>UI.rgT)[UI.rgF,UI.rgT]=[UI.rgT,UI.rgF]}
@@ -12474,7 +12443,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-fqset]");i
       supervisor gave on PGTs is listed too. Supervisor names on the
       results link to the profile.
    4. Delete a feedback round (either kind) and a weekly attendance
-      review; they go to Settings → Data and backup → Removed records.
+      review; they go to Settings → Backup and data → Removed records.
       "Delete N reviews not answered" clears old reviews in one go.
    5. Preview a form without a PGT's or supervisor's details; "Try it
       with real details" keeps the old full preview.
@@ -12549,7 +12518,7 @@ const FB_BIN={tfb:["tfb","Training feedback round"],sfb:["sfb","Supervisors' fee
 function fbBinPut(kind,rec,why,label){const B=binList();B.unshift({id:uid("B"),kind,at:new Date().toISOString(),by:ME,why,label,rec:JSON.parse(JSON.stringify(rec))})}
 function sheetRoundDel(kind,r){const L=kind==="tfb"?tfList():sfList(),n=(r.resp||[]).length,back=kind==="tfb"?"tfb":"tfb";
  openSheet(`Delete round · ${r.title}`,`<p style="margin:0">This deletes <b>${esc(r.title)}</b>${n?` with its <b>${n} response${n===1?"":"s"}</b>`:""}. The link stops working at once.</p>
-  <p class="subt" style="margin:0">It goes to Settings → Data and backup → Removed records, where an Admin can restore it.</p>
+  <p class="subt" style="margin:0">It goes to Settings → Backup and data → Removed records, where an Admin can restore it.</p>
   <label class="f">Why<select name="why">${opt(["Only a trial","Made by mistake","Not going ahead","Duplicate","Other"])}</select></label>`,()=>{
   const i=L.indexOf(r);if(i<0)return true;L.splice(i,1);fbBinPut(kind,r,fv("why"),`${FB_BIN[kind][1]} · ${r.title}`);
   log(`${FB_BIN[kind][1]} deleted: ${r.title} (${fv("why")})`);if(kind==="sfb")UI.tfTab="sf";toast("Round deleted");setTimeout(()=>go(back),0);return true},"Delete round")}
@@ -12564,7 +12533,7 @@ document.addEventListener("click",e=>{const b=e.target.closest('[data-act="fbr-d
 const brevUnans=()=>brevList().filter(r=>!r.ansAt&&!r.applied);
 function brevDel(r,why){const L=brevList(),i=L.indexOf(r);if(i<0)return;L.splice(i,1);fbBinPut("brev",r,why,`Weekly attendance review · ${r.spec}, week of ${fd(r.from)}`)}
 function sheetBrevDel(r){openSheet(`Delete review · ${r.spec}`,`<p style="margin:0">This deletes the review of <b>${esc(r.spec)}</b> for the week of ${brevWeekTxt(r.from,r.to)}${r.ansAt?", with the department's answers":""}. Its link stops working.</p>
- ${r.applied?`<p class="subt" style="margin:0">Days already accepted from it stay as they are.</p>`:""}<p class="subt" style="margin:0">An Admin can restore it from Settings → Data and backup → Removed records. You can make the link again for that week afterwards.</p>
+ ${r.applied?`<p class="subt" style="margin:0">Days already accepted from it stay as they are.</p>`:""}<p class="subt" style="margin:0">An Admin can restore it from Settings → Backup and data → Removed records. You can make the link again for that week afterwards.</p>
  <label class="f">Why<select name="why">${opt(["Not needed","Made by mistake","Old review, not sent","Other"])}</select></label>`,()=>{brevDel(r,fv("why"));log(`Attendance review deleted: ${r.spec}, week of ${fd(r.from)} (${fv("why")})`);toast("Review deleted");setTimeout(()=>go("bio"),0);return true},"Delete review")}
 function sheetBrevDelAll(){const L=brevUnans().sort((a,b)=>b.from.localeCompare(a.from)||a.spec.localeCompare(b.spec));if(!L.length)return toast("No reviews waiting for an answer");
  openSheet(`Delete reviews not answered · ${L.length}`,`<p style="margin:0">Tick the reviews to delete. None of these has an answer from the department yet.</p>
@@ -13609,7 +13578,7 @@ if(!document.getElementById("p109-css"))document.head.insertAdjacentHTML("before
 
 /* =====================================================================
    P110 · DAILY REVIEW: WHICH DEPARTMENTS, FROM WHEN, REMOVE EARLIER DAYS
-   Settings → Fingerprint attendance → "Daily attendance review" (#set-brd),
+   Settings → Attendance → "Daily attendance review" (#set-brd),
    also from the Daily review page ("Settings", brd-set):
    - departments that get the daily review (DB.settings.bio.brd.specs;
      none saved = every department; data-brds);
@@ -14557,7 +14526,7 @@ tr.dms-hi td{background:var(--bad-soft)}.dms-tag{display:inline-block;margin-lef
 const TR={days:{},sig:"",busy:false,err:"",prog:"",allFrom:null,allDone:false,gen:0};
 const TR_CHUNK=60,TR_BACK=3*365;
 const trYest=()=>bioAdd(iso(TODAY),-1);
-function trSig(){return[(DB.bioduty||[]).length,(DB.bioex||[]).length,(DB.biorev||[]).filter(r=>r.applied).length,(DB.pgts||[]).length,(DB.leaves||[]).length,LIVE?"":(DB.bioLocal||[]).length,JSON.stringify((DB.settings.bio||{}).mc||{}),(DB.settings.bioHol||[]).length].join("|")}
+function trSig(){return[(DB.bioduty||[]).length,(DB.bioex||[]).length,(DB.biorev||[]).filter(r=>r.applied).length,(DB.pgts||[]).length,(DB.leaves||[]).length,LIVE?"":(DB.bioLocal||[]).length,JSON.stringify((DB.settings.bio||{}).mc||{}),JSON.stringify([DB.settings.bioHol||[],DB.settings.hols||[]])].join("|")}
 function trCheck(){const s=trSig();if(s!==TR.sig){TR.days={};TR.sig=s;TR.allFrom=null;TR.allDone=false;TR.gen++}}
 function trCfg(){if(!UI.trBy)UI.trBy="auto";const y=trYest();if(!UI.trT||UI.trT>y)UI.trT=y;if(!UI.trF)UI.trF=bioAdd(UI.trT,-29);if(UI.trF>UI.trT)UI.trF=UI.trT;
  if(UI.trAll&&TR.allDone&&TR.allFrom){UI.trF=TR.allFrom;UI.trT=y}return{f:UI.trF,t:UI.trT}}
@@ -15188,8 +15157,8 @@ document.addEventListener("click",e=>{const b=e.target.closest('[data-act="obs-a
 const obsPaperP=(v)=>v&&v.paper&&v.paper.to?v.paper:null;
 /* attendance: days up to paper.to with no mark here are on the paper register (not absent); its totals are added */
 {const _s=rotStats;rotStats=function(v){const r=_s(v),pp=obsPaperP(v);if(!pp||!v.start||!(v.left||v.end))return r;
- const t=iso(TODAY),end=(v.left||v.end)<t?(v.left||v.end):t,att=v.att||{},off=rotOff();let work=0,nP=0,nL=0,nH=0,nA=0,pd=0;
- for(let d=P(v.start);iso(d)<=end;d.setDate(d.getDate()+1)){const ds=iso(d),m=att[ds]?.s,isOff=off.includes(d.getDay());
+ const t=iso(TODAY),end=(v.left||v.end)<t?(v.left||v.end):t,att=v.att||{};let work=0,nP=0,nL=0,nH=0,nA=0,pd=0;
+ for(let d=P(v.start);iso(d)<=end;d.setDate(d.getDate()+1)){const ds=iso(d),m=att[ds]?.s,isOff=rotIsOff(d);
   if(ds<=pp.to&&!m){if(!isOff)pd++;continue}
   if(m==="H"||(isOff&&m!=="P")){nH++;continue}work++;if(m==="P")nP++;else if(m==="L")nL++;else if(ds<t||m==="A")nA++}
  const p0=Math.max(0,+pp.P||0),a0=Math.max(0,+pp.A||0);work+=p0+a0;nP+=p0;nA+=a0;
@@ -15743,6 +15712,283 @@ document.addEventListener("click",e=>{const c=e.target;if(!c.matches||!c.matches
  window.addEventListener("touchend",()=>{if(!d)return;const s=document.querySelector("#overlay>.sheet");setTimeout(()=>{k[0]={transform:"none"}},0);if(s)fxAnim(s,[{transform:`translateX(${d}px)`},{transform:"none"}],{duration:240});d=0},{passive:true})}
 /* the closing picture's styles are read while nothing is happening, not at the first close */
 if(fxOn()&&"adoptedStyleSheets" in Document.prototype){const f=()=>{try{fxRoot()}catch(e){}};setTimeout(()=>window.requestIdleCallback?requestIdleCallback(f,{timeout:4000}):f(),3000)}
+/* =====================================================================
+   P124 · PUBLIC HOLIDAYS, AND SETTINGS IN AREAS
+   1. Public holidays: DB.settings.hols [{id,name,from,to,exp}] (exp = the
+      date depends on the moon, not final yet). holDays() is every day off:
+      the named list and the days marked one by one on PGT attendance
+      (DB.settings.bioHol, kept as before; "Give a name" moves them to the
+      list). One rule for everyone: PGTs (bioHol() in p74), rotating
+      trainees and observers (rotIsOff, used by p23, p54, p120): not a
+      working day; a mark of Present on such a day still counts.
+      Shown on the Academic calendar (type "holiday", not in the event
+      form, not in the dashboard's "next" strip). No SQL.
+   2. Settings: the first page shows every area as a card with what is set
+      now; a side menu on a computer, cards and "All settings" on a phone.
+      Each area has its own address (#settings-cal), so Back works. Areas:
+      ST_GROUPS below; an area is added there and in ST_PARTS/ST_IC/stFact.
+   3. Out of the way: the first-time import of dme-initial-data.json is
+      gone (used once, when the app started); the update file and the phone
+      notification set-up are folded ("rarely used", "done").
+   ===================================================================== */
+
+/* ---------- 1. holidays ---------- */
+const holList=()=>(DB&&DB.settings&&Array.isArray(DB.settings.hols)?DB.settings.hols:[]).filter(h=>h&&h.from);
+const holTo=h=>h.to&&h.to>h.from?h.to:h.from;
+const holAdd=(D,n)=>{const d=P(D);d.setDate(d.getDate()+n);return iso(d)};
+let HOL={};
+/* worked out once and kept until the list changes (asked for every PGT and day) */
+function holIx(){const L=DB&&DB.settings&&DB.settings.hols,B=DB&&DB.settings&&DB.settings.bioHol,s=JSON.stringify([L||0,B||0]);
+ if(HOL.s!==s){const m=new Map();(Array.isArray(B)?B:[]).forEach(d=>m.set(d,""));holList().forEach(h=>{let d=h.from,n=0;const e=holTo(h);while(d<=e&&n++<60){m.set(d,h.name||"");d=holAdd(d,1)}});HOL={s,m,days:[...m.keys()].sort()}}
+ return HOL}
+let HOLT=0;const holM=()=>{const n=Date.now(),S=(DB&&DB.settings)||{};if(!HOL.m||n-HOLT>40||HOL.a!==S.hols||HOL.b!==S.bioHol){holIx();HOLT=n;HOL.a=S.hols;HOL.b=S.bioHol}return HOL};
+function holDays(){return holM().days}
+const holIs=D=>holM().m.has(D);
+const holName=D=>holM().m.get(D)||"";
+const holLabel=D=>{const n=holName(D);return n?`Holiday · ${n}`:"Holiday"};
+const rotIsOff=d=>rotOff().includes(d.getDay())||holIs(iso(d));
+const rotOffWhy=d=>{const D=iso(d);return holIs(D)?holLabel(D):"Weekly off"};
+const holSave=L=>{DB.settings.hols=L.slice().sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:0)};
+const holDrop=(a,b)=>{DB.settings.bioHol=(DB.settings.bioHol||[]).filter(d=>d<a||d>b)};
+/* take one day out of the list; a holiday of several days is shortened or split */
+function holTakeOut(D){holDrop(D,D);holSave(holList().flatMap(h=>{const e=holTo(h);if(D<h.from||D>e)return[h];const o=[];
+ if(h.from<D)o.push({...h,to:holAdd(D,-1)});if(e>D)o.push({...h,id:o.length?uid("H"):h.id,from:holAdd(D,1),to:e});return o}))}
+/* the button on PGT attendance → Day */
+function holToggle(D){const on=holIs(D);if(on)holTakeOut(D);else DB.settings.bioHol=[...(DB.settings.bioHol||[]),D].sort();
+ log(`Attendance: ${fd(D)} ${on?"is not a holiday":"marked as a holiday"}`,"bio");persist();render()}
+/* days marked one by one, together when they follow each other */
+function holLoose(){const N=new Set();holList().forEach(h=>{let d=h.from,n=0;while(d<=holTo(h)&&n++<60){N.add(d);d=holAdd(d,1)}});
+ const o=[];[...new Set(DB.settings.bioHol||[])].filter(d=>!N.has(d)).sort().forEach(d=>{const l=o[o.length-1];if(l&&holAdd(l.to,1)===d)l.to=d;else o.push({from:d,to:d,loose:true})});return o}
+const holAll=()=>[...holList(),...holLoose()].sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:0);
+const holNext=()=>{const t=iso(TODAY);return holAll().find(h=>holTo(h)>=t)||null};
+const holLen=h=>Math.round((P(holTo(h))-P(h.from))/864e5)+1;
+const holWd=D=>P(D).toLocaleDateString("en-GB",{weekday:"short"});
+const holWhen=h=>holTo(h)===h.from?`${holWd(h.from)} ${fd(h.from)}`:`${holWd(h.from)} ${fd(h.from)} to ${holWd(holTo(h))} ${fd(holTo(h))}`;
+const holIn=h=>{const t=iso(TODAY);if(h.from<=t)return"today";const n=Math.round((P(h.from)-TODAY)/864e5);return n===1?"tomorrow":`in ${n} days`};
+
+/* Pakistan's public holidays: fixed dates, and the moon's months from the browser's Islamic calendar.
+   The moon is usually seen in Pakistan a day after Saudi Arabia, so a day is added and the date is marked as expected. */
+const PK_FIX=[["02-05","Kashmir Day"],["03-23","Pakistan Day"],["05-01","Labour Day"],["05-28","Youm-e-Takbeer"],["08-14","Independence Day"],["11-09","Iqbal Day"],["12-25","Quaid-e-Azam Day / Christmas"]];
+const PK_MOON=[[10,1,3,"Eid ul-Fitr"],[12,10,3,"Eid ul-Azha"],[1,9,2,"Ashura"],[3,12,1,"Eid Milad-un-Nabi"]];
+function holPk(y){const o=PK_FIX.map(([d,name])=>({name,from:`${y}-${d}`,to:`${y}-${d}`}));
+ try{const f=new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn",{day:"numeric",month:"numeric",timeZone:"UTC"});if(/islamic/.test(f.resolvedOptions().calendar))
+  for(let i=-2;i<366;i++){const x=new Date(Date.UTC(y,0,1+i)),p=f.formatToParts(x),v=t=>parseInt((p.find(z=>z.type===t)||{}).value,10),m=v("month"),d=v("day");
+   PK_MOON.forEach(([mm,dd,n,name])=>{if(m!==mm||d!==dd)return;const from=holAdd(x.toISOString().slice(0,10),1);if(from.slice(0,4)===String(y))o.push({name,from,to:holAdd(from,n-1),exp:true})})}}catch(e){}
+ return o.sort((a,b)=>a.from<b.from?-1:1)}
+const HOL_NAMES=[...PK_FIX.map(x=>x[1]),...PK_MOON.map(x=>x[3]),"Local holiday"];
+
+UI.holY=UI.holY||null;
+function holPanel(){const can=!isViewer(),t=iso(TODAY),A=holAll(),y0=t.slice(0,4),Y=[...new Set([y0,String(+y0+1),...A.flatMap(h=>[h.from.slice(0,4),holTo(h).slice(0,4)])])].sort(),y=Y.includes(UI.holY)?UI.holY:y0,
+  L=A.filter(h=>h.from.slice(0,4)<=y&&holTo(h).slice(0,4)>=y),nx=holNext();
+ const row=h=>{const d=P(h.from),past=holTo(h)<t,n=holLen(h),k=h.loose?`data-d="${h.from}|${h.to}"`:`data-id="${esc(h.id)}"`;
+  return`<li class="hol ${past?"past":""}" ${k}><span class="hol-d"><small>${d.toLocaleDateString("en-GB",{month:"short"})}</small><b>${d.getDate()}</b></span><span class="hol-t"><b>${h.loose?"Holiday, no name":esc(h.name)}</b><span class="subt">${holWhen(h)}${n>1?` · ${n} days`:""}</span>${h.exp&&!past?`<span class="pill p-pause">expected: check the date</span>`:""}</span>
+   ${can?`<span class="actions">${h.exp&&!past?`<button class="btn small" data-act="hol-ok" ${k}>Date is final</button>`:""}<button class="btn small" data-act="hol-edit" ${k}>${h.loose?"Give a name":"Edit"}</button><button class="btn small" data-act="hol-del" ${k}>Delete</button></span>`:""}</li>`};
+ return`<div class="panel" id="set-hols" style="display:grid;gap:12px"><div class="head"><div><h3 style="margin:0">Public holidays</h3><p class="subt" style="margin:4px 0 0">Not counted as working days for PGTs, rotating trainees and observers. A day can also be marked on PGT attendance → Day.</p></div>${can?`<span class="actions"><button class="btn small primary" data-act="hol-add">Add a holiday</button><button class="btn small" data-act="hol-pk">Add Pakistan's holidays</button></span>`:""}</div>
+ ${nx?`<div class="hol-next"><span>${holIn(nx)==="today"?"Today":"Next"}</span><b>${nx.loose?"Holiday":esc(nx.name)}</b><span>${holWhen(nx)}${holIn(nx)==="today"?"":" · "+holIn(nx)}</span></div>`:""}
+ <div class="chips" role="group" aria-label="Year">${Y.map(x=>`<button class="chip" data-holy="${x}" aria-pressed="${x===y}">${x}<span class="c">${A.filter(h=>h.from.slice(0,4)<=x&&holTo(h).slice(0,4)>=x).length}</span></button>`).join("")}</div>
+ ${L.length?((U,O)=>`${U.length?`<ul class="hol-list">${U.map(row).join("")}</ul>`:""}${O.length?(U.length?`<details class="hol-old"><summary>Earlier in ${y} · ${O.length}</summary><ul class="hol-list">${O.map(row).join("")}</ul></details>`:`<ul class="hol-list">${O.map(row).join("")}</ul>`):""}`)(L.filter(h=>holTo(h)>=t),L.filter(h=>holTo(h)<t)):`<p class="empty" style="margin:0">No holidays for ${y} yet.${can?` "Add Pakistan's holidays" fills in the usual ones for you to check.`:""}</p>`}</div>`}
+
+const holSame=(a,b)=>String(a||"").trim().toLowerCase()===String(b||"").trim().toLowerCase();
+/* two different holidays can fall on the same day (Eid and Pakistan Day); the same one twice cannot */
+const holClash=(a,b,nm,skip)=>holList().find(h=>h.id!==skip&&h.from<=b&&holTo(h)>=a&&(nm==null||holSame(h.name,nm)));
+function sheetHol(h){const n=!h||!h.id,x=h||{name:"",from:"",to:""};
+ openSheet(!h?"Add a holiday":h.loose?"Give this holiday a name":"Edit holiday",`<label class="f">Name<input name="hn" list="hol-names" value="${esc(x.name||"")}" placeholder="e.g. Eid ul-Fitr" autocomplete="off"></label><datalist id="hol-names">${HOL_NAMES.map(v=>`<option value="${esc(v)}">`).join("")}</datalist>
+ <div class="grid2"><label class="f">First day<input type="date" name="hf" value="${esc(x.from)}"></label><label class="f">Last day <span class="h">leave empty for one day</span><input type="date" name="ht" value="${x.to&&x.to!==x.from?esc(x.to):""}"></label></div>
+ <label class="check2"><input type="checkbox" name="hx" ${x.exp?"checked":""}> The date is not final yet (it depends on the moon)</label>
+ <p class="subt" style="margin:0">Applies at once to PGTs, rotating trainees and observers, past days too.</p>`,()=>{
+  const nm=fv("hn"),a=fv("hf"),b=fv("ht")||a,ex=document.querySelector('#sheetform [name="hx"]').checked;if(nm.length<3)return fail("Enter the name of the holiday.");if(!a)return fail("Choose the first day.");if(b<a)return fail("The last day is before the first day.");
+  const r={id:n?uid("H"):h.id,name:nm,from:a,to:b};if(ex)r.exp=true;if(holLen(r)>20)return fail("A holiday can be at most 20 days. Check the dates.");
+  const c=holClash(a,b,nm,r.id);if(c)return fail(`${c.name} is already in the list (${holWhen(c)}). Change that one instead.`);
+  if(h&&h.loose)holDrop(h.from,h.to);holDrop(a,b);holSave([...holList().filter(z=>z.id!==r.id),r]);UI.holY=a.slice(0,4);log(`Public holiday ${n?"added":"changed"}: ${nm}, ${holWhen(r)}`,"settings");toast("Saved");return true})}
+function holPkRows(y){return holPk(y).map((h,i)=>{const c=holList().find(z=>holSame(z.name,h.name)&&z.from.slice(0,4)===String(y));
+ return`<div class="hpk ${c?"in":""}" data-hpk="${i}" data-n="${esc(h.name)}" ${h.exp?'data-x="1"':""}><label class="check2"><input type="checkbox" ${c?"disabled":"checked"}> <span><b>${esc(h.name)}</b>${c?'<span class="subt"> · already in the list</span>':h.exp?'<span class="subt"> · expected</span>':""}</span></label>
+  <span class="hpk-d"><input type="date" data-hf value="${h.from}" ${c?"disabled":""} aria-label="${esc(h.name)}: first day"><span class="subt">to</span><input type="date" data-ht value="${h.to}" ${c?"disabled":""} aria-label="${esc(h.name)}: last day"></span></div>`}).join("")}
+function sheetHolPk(){const y=TODAY.getFullYear(),y1=+(UI.holY||0)>y||TODAY.getMonth()>10?y+1:y;
+ openSheet("Pakistan's public holidays",`<label class="f" style="max-width:200px">Year<select name="hy" id="hpk-y">${opt([[y,String(y)],[y+1,String(y+1)]],y1)}</select></label>
+ <p class="subt" style="margin:0">Untick what RIC does not observe and correct the dates. Eid, Ashura and Eid Milad depend on the moon: those dates are estimates, marked "expected" until you confirm them.</p><div id="hpk">${holPkRows(y1)}</div>`,()=>{
+  const add=[];for(const r of document.querySelectorAll("#hpk .hpk")){const c=r.querySelector('input[type="checkbox"]');if(c.disabled||!c.checked)continue;const a=r.querySelector("[data-hf]").value,b=r.querySelector("[data-ht]").value||a,nm=r.dataset.n;
+   if(!a)return fail(`Choose the date of ${nm}, or untick it.`);if(b<a)return fail(`${nm}: the last day is before the first day.`);const h={id:uid("H"),name:nm,from:a,to:b};if(r.dataset.x)h.exp=true;if(holLen(h)>20)return fail(`${nm}: at most 20 days. Check the dates.`);add.push(h)}
+  if(!add.length)return fail("Nothing is ticked.");add.forEach(h=>holDrop(h.from,h.to));holSave([...holList(),...add]);UI.holY=add[0].from.slice(0,4);log(`Public holidays added for ${UI.holY}: ${add.map(h=>h.name).join(", ")}`,"settings");toast(`${add.length} holidays added`);return true},"Add the ticked holidays")}
+document.addEventListener("change",e=>{if(e.target.id==="hpk-y"){const b=document.getElementById("hpk");if(b)b.innerHTML=holPkRows(+e.target.value);return}
+ const r=e.target.dataset&&e.target.dataset.rotoffd;if(r==null||!DB||isViewer())return;const S=new Set(rotOff());if(e.target.checked)S.add(+r);else S.delete(+r);DB.settings.rotOff=[...S].sort();log("Weekly off days for rotating trainees and observers changed");persist();render()});
+document.addEventListener("click",e=>{const b=e.target.closest('[data-holy],[data-act^="hol-"]');if(!b||!DB)return;
+ if(b.dataset.holy){UI.holY=b.dataset.holy;render();return}
+ if(isViewer())return;const a=b.dataset.act;if(a==="hol-add")return sheetHol(null);if(a==="hol-pk")return sheetHolPk();
+ const L=b.dataset.d?(([f,t])=>({from:f,to:t,loose:true}))(b.dataset.d.split("|")):null,h=L||holList().find(x=>x.id===b.dataset.id);if(!h)return;
+ if(a==="hol-edit")return sheetHol(h);
+ if(a==="hol-ok"){holSave(holList().map(x=>{if(x.id!==h.id)return x;const y={...x};delete y.exp;return y}));log(`Public holiday confirmed: ${h.name}, ${holWhen(h)}`,"settings");persist();toast("Confirmed");render();return}
+ if(a==="hol-del"){if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Tap again to delete";return}
+  if(L)holDrop(L.from,L.to);else holSave(holList().filter(x=>x.id!==h.id));log(`Public holiday deleted: ${L?"":h.name+", "}${holWhen(h)}`,"settings");persist();toast("Deleted");render()}});
+
+/* on the Academic calendar */
+EV_TYPES.splice(EV_TYPES.length-1,0,["holiday","Public holiday","var(--ok)"]);
+{const _c=calItems;calItems=function(){const o=_c(),href=canSee("settings")?"settings-cal":"calendar";
+ holAll().forEach(h=>o.push({key:"h:"+(h.id||h.from),date:h.from,end:holTo(h)>h.from?holTo(h):"",month:h.from.slice(0,7),type:"holiday",title:h.name||"Holiday",sub:h.exp?"Expected date":"",status:"Planned",href}));return o}}
+
+/* ---------- 2. Settings in areas ---------- */
+ST_GROUPS.splice(0,ST_GROUPS.length,
+ ["cal","Holidays and off days","Public holidays and weekly off days.",["set-hols","set-rotoff"]],
+ ["specs","Specialties and rotations","Programmes and their length, rotation rules, rotation hospitals.",["set-spec","set-rotrules","set-sites"]],
+ ["trainees","Lists","Leave types, reasons for leaving training, units.",["set-lt","set-exit","set-units"]],
+ ["bio","Attendance","Check-in time, the daily review, the kiosk.",["mc-set","set-brd","set-rotatt","set-bio"]],
+ ["forms","Online forms","Open or closed, closing date, message, links and QR codes.",["set-forms"]],
+ ["work","Workshops and other pages","Workshop numbers, and settings kept on their own pages.",["set-ws","set-links"]],
+ ["alerts","Reminders","How many days ahead the app warns you.",["set-thr","set-more"]],
+ ["team","Team and logins","Who can sign in and what each person sees.",["set-staff"]],
+ ["notif","My notifications and look","What you are told about; theme, text size and menu on this device.",["set-notif","set-device","set-pushsetup"]],
+ ["data","Backup and data","Backup, removed records, problems, storage.",["set-backup","set-health","set-problems","set-bin","set-usage","set-upd"]]);
+const ST_PARTS=[["Training",["cal","specs","trainees"]],["Daily work",["bio","forms","work"]],["The office",["alerts","team","notif","data"]]];
+const ST_IC={home:NAV_ICON.overview,cal:NAV_ICON.calendar,specs:NAV_ICON.pgts,trainees:_ic('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>'),
+ bio:_ic('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),forms:_ic('<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>'),work:NAV_ICON.workshops,
+ alerts:_ic('<path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/>'),team:NAV_ICON.faculty,notif:_ic('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'),
+ data:_ic('<ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>'),other:NAV_ICON.settings};
+const stN1=(n,a,b)=>`${n} ${n===1?a:b||a+"s"}`;
+/* what is set now: [text, needs attention] */
+function stFact(k){switch(k){
+ case"cal":{const h=holNext(),x=holList().filter(z=>z.exp&&z.from>=iso(TODAY)).length;return h?[`${holIn(h)==="today"?"Today":"Next"}: ${h.name||"Holiday"}, ${fd(h.from)}${x?` · ${stN1(x,"date")} to confirm`:""}`]:["No holidays ahead in the list",!isViewer()]}
+ case"specs":{const T=DB.specs.filter(s=>s.active&&s.teaching);return[`${stN1(T.length,"specialty","specialties")} · ${T.filter(s=>s.rotational).length} rotate · ${stN1(DB.sites.filter(s=>s.active).length,"hospital")}`]}
+ case"trainees":return[`${stN1(DB.leaveTypes.filter(x=>x.active).length,"leave type")} · ${stN1(DB.exitTypes.filter(x=>x.active).length,"reason")} · ${stN1(DB.units.length,"unit")}`];
+ case"bio":return[mcOn()?`On time if in by ${bdHM(bioMin(mcUsualStart())+mcUsualGrace())} · daily review for ${brdSpecs().length} departments`:"By duty hours"];
+ case"forms":{const F=["pgt","sur","rot"].filter(z=>FORM_DEF[z]).map(z=>formCfg(z)).concat(typeof obsCfg==="function"?[obsCfg()]:[]),n=F.filter(c=>formIsOpen(c)).length;return[n===F.length?`All ${n} open`:`${n} of ${F.length} open`]}
+ case"work":return[`Proposals ${stN1(stN("proposal_weeks"),"week")} ahead · course director ${stN("director_share")}%`];
+ case"alerts":return[`Returning in ${stN("return_yellow")} days, completing in ${stN("complete_yellow")} days`];
+ case"team":{const n=DB.staff.filter(s=>!s.email).length;return[`${stN1(DB.staff.length,"person","people")}${n?` · ${n} without a login email`:""}`]}
+ case"notif":{const K=NT_KINDS.filter(([z])=>ntCan(z));return[`${K.filter(([z])=>ntOn(z,"app")).length} of ${K.length} notices on`]}
+ case"data":{const a=typeof bkAge==="function"?bkAge():null,e=errList().filter(r=>!r.fixed).length;return[`${a==null?"No backup yet":a===0?"Backed up today":`Last backup ${stN1(a,"day")} ago`}${e?` · ${stN1(e,"problem")}`:""}`,a==null||a>=stN("backup_days")||e>0]}}
+ return[""]}
+const stFactSafe=k=>{try{return stFact(k)}catch(e){return[""]}};
+
+const ST_DAY=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const stDays=(attr,on,dis)=>`<div class="st-days">${[1,2,3,4,5,6,0].map(i=>`<label title="${ST_DAY[i]}"><input type="checkbox" class="sr" ${attr}="${i}" ${on.includes(i)?"checked":""} ${dis} aria-label="${ST_DAY[i]} off"><span>${ST_DAY[i].slice(0,3)}</span></label>`).join("")}</div>`;
+function stOffPanel(){const dis=isViewer()?"disabled":"";
+ return`<div class="panel" id="set-rotoff" style="display:grid;gap:12px"><div><h3 style="margin:0">Weekly off days</h3><p class="subt" style="margin:4px 0 0">Tap a day to make it off or working. Off days are filled.</p></div>
+ <div class="st-row"><span><b>PGTs</b></span>${stDays("data-biooff",bioCfg().off,dis)}</div><div class="st-row"><span><b>Rotating trainees and observers</b></span>${stDays("data-rotoffd",rotOff(),dis)}</div></div>`}
+const stIn=(k,u,c,l)=>`<label class="st-num">${c?`<i class="${c}" aria-hidden="true"></i>`:""}<input type="number" min="0" data-setting="${k}" value="${stN(k)}" aria-label="${esc(l)}"><span>${u}</span></label>`;
+const stRow=(t,sub,...ins)=>`<div class="st-row"><span><b>${t}</b>${sub?`<small>${sub}</small>`:""}</span><span class="st-ins">${ins.join("")}</span></div>`;
+function stThrPanel(){const two=(t,s,a,b)=>stRow(t,s,stIn(a,"days","amb",t+": amber, days before"),stIn(b,"days","red",t+": red, days before"));
+ return`<div class="panel" id="set-thr"><h3 style="margin:0 0 4px">Trainees and faculty</h3>
+ ${two("Returning from rotation","amber, then red, this many days before","return_yellow","return_red")}${two("Completing training","amber, then red, this many days before","complete_yellow","complete_red")}
+ ${stRow("Leave ending soon","",stIn("leave_soon","days","","Leave ending soon, days"))}${stRow("Keep showing leave that has ended","",stIn("leave_recent","days","","Show ended leave, days"))}
+ ${stRow("Faculty certificate runs out","warn before",stIn("cert_warn","days","","Certificate warning, days"))}${stRow("Supervisor has many PGTs","flag from",stIn("overload","PGTs","","Supervisor overload, PGTs"))}</div>`}
+function stMore2(){return`<div class="panel" id="set-more"><h3 style="margin:0 0 4px">The office</h3>
+ ${stRow("Tasks “due soon”","",stIn("task_soon","days","","Tasks due soon, days"))}${stRow("Backup reminder","after",stIn("backup_days","days","","Backup reminder, days"))}${stRow("Accreditation “renew soon”","",stIn("ac_soon","days","","Accreditation renew soon, days"))}
+ ${stRow("Observership: ask the MS office again","after",stIn("obs_wait","days","","Observership follow up with the MS, days"))}${stRow("Observership “ending soon”","",stIn("obs_end","days","","Observership ending soon, days"))}
+ <div class="actions" style="justify-content:flex-start;margin-top:12px"><button class="btn small" data-act="st-defaults">Restore all reminder defaults</button></div></div>`}
+function stWsPanel(){return`<div class="panel" id="set-ws"><h3 style="margin:0 0 4px">Workshops</h3>${stRow("Proposal is due","before the workshop",stIn("proposal_weeks","weeks","","Workshop proposal lead time, weeks"))}
+ ${stRow("Course director's share of the net income",`the other ${100-stN("director_share")}% goes to the DME&T fund`,stIn("director_share","%","","Course director share, percent"))}</div>`}
+/* settings kept on their own pages: [title, what, button, link or action, who sees it] */
+const ST_LINKS=[["Observership","Fees, attendance time, seats, the form","Open",'data-act="st-obscfg"',"rotating"],["Fingerprint machine","Office computer, numbers and names, staff","Open",'href="#zk"',"zk"],["CPC roster","Committee, time and venue","Open",'data-act="cpc-set"',"cpc"],["Training extension policy","Which exams count, from when","Open",'href="#expol"',"expol"],
+ ["Feedback questions","Training feedback and supervisors' feedback","Open",'href="#tfb"',"tfb"],["Certificates","Design and signatures, on each certificates page","Open",'href="#certs"',"certs"],["Lockers","Place, deposit, how many","Open",'data-act="lk-set"',"lockers"]];
+function stLinksPanel(){const v=isViewer(),L=ST_LINKS.filter(([,,,a,k])=>{if(v&&/data-act/.test(a))return false;try{return canSee(k)}catch(e){return false}});
+ return`<div class="panel" id="set-links" style="display:grid;gap:10px"><div><h3 style="margin:0">Settings kept on other pages</h3></div><div class="st-links">${L.map(([t,s,b,a])=>{const g=/^href/.test(a)?"a":"button";return`<${g} class="st-link" ${a}><span><b>${esc(t)}</b><small>${esc(s)}</small></span><i aria-hidden="true">›</i></${g}>`}).join("")}</div></div>`}
+
+/* the panels in their present shape; R is the drawn page before it is put into areas */
+function stRework(R){const swap=(id,h)=>{const o=R.querySelector("#"+id);if(o)o.outerHTML=h;else R.append(document.createRange().createContextualFragment(h))};
+ swap("set-thr",stThrPanel());swap("set-more",stMore2());swap("set-rotoff",stOffPanel());swap("set-hols",holPanel());swap("set-ws",stWsPanel());swap("set-links",stLinksPanel());
+ const b=R.querySelector("#set-bio");
+ if(b){swap("mc-set",mcSetHtml());const o=b.querySelector("[data-biooff]");if(o)o.closest(".f").remove();b.querySelectorAll("p.subt").forEach(p=>{if(/^Holidays: mark/.test(p.textContent))p.remove()});
+  const h=b.querySelector("h3"),p=b.querySelector("p.subt");if(h)h.textContent="Fingerprint machine";
+  if(mcOn()){["grace"].forEach(k=>{const i=b.querySelector(`[data-bioset="${k}"]`);if(i)i.closest("label").remove()});b.querySelectorAll("[data-bdnum]").forEach(i=>i.closest("label").remove());b.querySelectorAll(".formgrid3").forEach(g=>{if(!g.children.length)g.remove()});
+   if(p)p.textContent="Attendance is taken from the morning check-in above, so the duty-hour rules are not used now.";const l=b.querySelector("#bd-set-link");if(l)l.remove()}}
+ /* short lists: "Retired" by the name instead of a status column on every row */
+ ["set-lt","set-exit","set-sites"].forEach(id=>{const T=R.querySelector("#"+id+" table");if(!T)return;const i=[...T.querySelectorAll("thead th")].findIndex(h=>h.textContent.trim()==="Status");if(i<0)return;
+  T.classList.add("st-short");T.querySelectorAll("tr").forEach(tr=>{const c=tr.children[i];if(!c)return;if(tr.closest("tbody")&&/Retired/.test(c.textContent))tr.children[0].insertAdjacentHTML("beforeend"," "+c.innerHTML);c.remove()})});
+ const un=R.querySelector("#set-usage"),rec=un&&un.querySelector(".tblwrap");if(rec){const box=rec.parentElement,d=document.createElement("details");d.innerHTML=`<summary>What the records hold</summary>`;const t=box.querySelector("b");if(t)t.remove();d.append(...box.childNodes);box.replaceWith(d)}}
+
+function stLayout(head,G){const cur=UI.setTab||(ST2.first?stLast():null);ST2.first=false;UI.setTab=cur==="device"?"notif":G.some(g=>g[0]===cur)?cur:"home";
+ const by=k=>G.find(g=>g[0]===k),known=ST_PARTS.flatMap(p=>p[1]),parts=[...ST_PARTS,["Other",G.map(g=>g[0]).filter(k=>!known.includes(k))]].map(([l,ks])=>[l,ks.map(by).filter(Boolean)]).filter(p=>p[1].length);
+ const tab=(k,l)=>`<button class="st-tab" data-sttab="${k}" aria-pressed="${k===UI.setTab}"><span class="st-i">${ST_IC[k]||ST_IC.other}</span>${esc(l)}</button>`;
+ return`${head}<div class="st-wrap"><nav class="st-nav" aria-label="Settings areas"><input type="search" id="st-q" placeholder="Find a setting" autocomplete="off" aria-label="Find a setting" value="${esc(UI.setQ||"")}">
+  <div class="st-tabs">${tab("home","All settings")}${parts.map(([l,L])=>`<span class="st-pl">${l}</span>${L.map(g=>tab(g[0],g[1])).join("")}`).join("")}</div></nav>
+  <div class="st-body"><section class="st-grp st-home" data-stgrp="home" ${UI.setTab==="home"?"":"hidden"}><div class="st-gh sr">All settings</div>${parts.map(([l,L])=>`<h3 class="st-pt">${l}</h3><div class="st-cards">${L.map(([k,t,d])=>{const f=stFactSafe(k);return`<a class="st-card" href="#settings-${k}" data-sttab="${k}"><span class="st-ci">${ST_IC[k]||ST_IC.other}</span><span class="st-ct"><b>${esc(t)}</b><small>${esc(d)}</small>${f[0]?`<em class="${f[1]?"warn":""}">${esc(f[0])}</em>`:""}</span></a>`}).join("")}</div>`).join("")}</section>
+  ${G.map(([k,l,d,P])=>`<section class="st-grp" data-stgrp="${k}" ${k===UI.setTab?"":"hidden"}><div class="st-gh"><button class="btn small st-back" data-sttab="home">‹ All settings</button><span class="st-ci">${ST_IC[k]||ST_IC.other}</span><div><h3>${esc(l)}</h3><p class="subt">${esc(d)}</p></div></div>${P.map(p=>p.outerHTML).join("")}</section>`).join("")}
+  <p class="empty panel" id="st-none" hidden>No setting matches the search.</p></div></div>`}
+/* show an area at once; go = a tap, so the address changes too and Back returns */
+const ST2={first:true,on:false};
+function stShow(k,go){UI.setTab=k;try{localStorage.setItem("dme-set-tab",k)}catch(e){}
+ document.querySelectorAll("main .st-tab").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.sttab===k)));document.querySelectorAll("main .st-grp").forEach(s=>s.hidden=s.dataset.stgrp!==k);
+ if(go){const h=k==="home"?"#settings":"#settings-"+k;if(location.hash!==h)try{history.pushState(null,"",h)}catch(e){}if(window.scrollY>0)window.scrollTo(0,0)}}
+{const _p=parse;parse=function(){const m=location.hash.match(/^#settings-(\w+)$/);if(!m)return _p();if(!NAV.some(n=>n[0]==="settings"))return{v:"overview",id:null};UI.setTab=m[1];return{v:"settings",id:null}}}
+/* Settings opens on its first page, unless a link or the address names an area; a refresh stays where it was */
+{const _r=render;render=function(){const on=route.v==="settings"||/^#settings/.test(location.hash)/* the health check looks at other pages from here */,r=_r.apply(this,arguments);if(!on&&ST2.on){UI.setTab=null;UI.setQ="";try{localStorage.removeItem("dme-set-tab")}catch(e){}}ST2.on=on;if(!on)ST2.first=false;return r}}
+window.addEventListener("hashchange",()=>{if(route.v==="settings"&&location.hash==="#settings"&&ST2.on&&UI.setTab!=="home")stShow("home")});
+document.addEventListener("click",e=>{const a=e.target.closest('a[href="#settings"]');if(a&&a.dataset.stgo){UI.setTab=a.dataset.stgo;return}
+ if(a&&!a.closest("main")&&route.v==="settings"&&location.hash==="#settings"&&UI.setTab!=="home")stShow("home",true)});
+if(!document.getElementById("p124-css"))document.head.insertAdjacentHTML("beforeend",`<style id="p124-css">/* ===== p124: Settings and public holidays ===== */
+.st-wrap{display:grid;grid-template-columns:236px minmax(0,1fr);gap:22px;align-items:start}
+.st-nav{position:sticky;top:calc(var(--abh,64px) + 12px);display:grid;gap:12px;min-width:0}
+.st-nav input{width:100%;box-sizing:border-box;min-width:0}
+.st-tabs{display:grid;gap:2px}
+.st-pl{margin:12px 12px 4px;font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.st-tab{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;font-weight:600;font-size:14.5px;color:var(--ink);transition:background-color .2s ease,color .2s ease}
+.st-i{display:grid;color:var(--muted);flex:none}
+.st-tab:hover{background:color-mix(in srgb,var(--brand-soft) 60%,transparent)}
+.st-tab[aria-pressed="true"]{background:var(--brand-soft);color:var(--brand)}.st-tab[aria-pressed="true"] .st-i{color:inherit}
+.st-tab:focus-visible{outline:2px solid var(--brand)}.st-tab:disabled{opacity:.35;cursor:default}
+.st-body,.st-grp{display:grid;gap:14px;min-width:0;align-content:start;grid-template-columns:minmax(0,1fr)}
+.st-grp[hidden],.st-grp .panel[hidden],#st-none[hidden]{display:none}
+.st-gh{display:flex;align-items:center;gap:14px}.st-home>.st-gh{display:block}.st-gh h3{margin:0;font-size:20px;font-weight:700;line-height:1.25;letter-spacing:-.01em;text-transform:none;color:var(--ink)}.st-gh p{margin:2px 0 0;font-size:14px}
+.st-back{display:none!important}
+.st-grp p.code,.st-grp td .code[style],.st-grp .st-spec .code{font-family:inherit;font-size:13px;color:var(--muted)}
+.st-spec td:nth-child(3n+4) .subt{white-space:nowrap}
+.st-short td:first-child{white-space:normal}.st-short td:last-child{text-align:right;white-space:nowrap}
+.rr-tbl th{white-space:normal;min-width:96px;vertical-align:bottom}
+/* first page */
+.st-home{gap:10px}
+.st-pt{margin:12px 2px 0;font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}.st-pt:first-of-type{margin-top:0}
+.st-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.st-cards:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:1500px){.st-cards:has(>:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:1180px){.st-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.st-card{display:flex;gap:14px;align-items:flex-start;padding:16px;border:1px solid var(--hair);border-radius:var(--r2);background:var(--surface);box-shadow:var(--sh1);color:var(--ink);text-decoration:none;transition:box-shadow .25s ease,transform .25s cubic-bezier(.22,1,.36,1),border-color .2s ease}
+@media(hover:hover){.st-card:hover{box-shadow:var(--sh2);border-color:color-mix(in srgb,var(--brand) 30%,var(--line))}html.fx .st-card:hover{transform:translateY(-2px)}}
+.st-card:focus-visible,.st-link:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.st-ci{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:13px;color:var(--brand);background:color-mix(in srgb,var(--brand) 10%,var(--surface))}.st-ci svg{width:21px;height:21px}
+.st-ct{display:grid;gap:2px;min-width:0}.st-ct b{font-size:15.5px;line-height:1.3}.st-ct small{font-size:13px;color:var(--muted);line-height:1.4}
+.st-ct em{font-style:normal;font-size:13px;font-weight:600;margin-top:6px;line-height:1.4;overflow-wrap:anywhere}.st-ct em.warn{color:var(--warn)}
+.st-ct em.warn::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:7px}
+/* rows: what it is on the left, the number on the right */
+.st-row{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;padding:11px 0;border-top:1px solid var(--hair)}
+.st-row>span:first-child{flex:1 1 150px;min-width:0}.st-row b{font-weight:600;font-size:15px}.st-row small{display:block;font-size:13px;color:var(--muted)}
+h3+.st-row,#set-rotoff .st-row:first-of-type{border-top:0}
+.st-ins{display:flex;gap:16px;flex-wrap:wrap}
+.st-num{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}.st-num input{width:76px;text-align:right;font-variant-numeric:tabular-nums}.st-num span{min-width:38px}
+.st-num i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--gold)}.st-num i.red{background:var(--bad)}
+.st-days{display:flex;gap:6px;flex-wrap:wrap}.st-days label{position:relative;cursor:pointer}
+.st-days span{display:grid;place-items:center;min-width:46px;height:38px;border-radius:11px;border:1px solid var(--line2);font-size:13.5px;font-weight:600;color:var(--muted);background:var(--surface);transition:background-color .2s ease,color .2s ease}
+.st-days input:checked+span{background:linear-gradient(135deg,var(--pill1),var(--pill2));border-color:transparent;color:#fff}
+.st-days input:focus-visible+span{outline:2px solid var(--brand);outline-offset:2px}.st-days input:disabled+span{cursor:default}
+.st-links{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.st-link{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid var(--hair);border-radius:12px;color:var(--ink);transition:background-color .2s ease,border-color .2s ease}
+.st-link:hover{background:color-mix(in srgb,var(--brand-soft) 45%,transparent);border-color:color-mix(in srgb,var(--brand) 30%,var(--line))}
+.st-link span{display:grid;min-width:0}.st-link b{font-size:14.5px;font-weight:600}.st-link small{font-size:13px;color:var(--muted)}.st-link i{font-style:normal;font-size:20px;line-height:1;color:var(--muted)}
+.st-form b{margin-right:10px}
+details.panel.st-rare>summary{padding:0}details.st-rare{box-shadow:none;background:transparent;border-style:dashed}
+details.st-rare>summary,#set-usage details>summary{cursor:pointer;font-weight:600;font-size:15px}details.st-rare>summary .subt{font-weight:400;margin-left:6px}
+/* team */
+.tm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.tm-card{display:grid;gap:12px;align-content:space-between;grid-template-rows:auto 1fr auto;padding:14px;border:1px solid var(--hair);border-radius:14px;min-width:0;background:color-mix(in srgb,var(--sunk) 45%,var(--surface))}
+.tm-top{display:flex;gap:11px;align-items:flex-start}.tm-top .pill{margin-left:auto;flex:none}.tm-id{min-width:0}
+.tm-av{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;font-weight:700;font-size:14px;color:#fff;background:linear-gradient(135deg,var(--pill1),var(--pill2))}
+.tm-card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px;margin:0;align-content:start;font-size:14px}.tm-card dt{color:var(--muted)}.tm-card dd{margin:0;overflow-wrap:anywhere}
+.tm-card .actions{justify-content:flex-start}
+.rr-stay{display:grid;gap:8px}.rr-stay>b{font-size:14.5px}.rr-stay .chip input{margin:0 2px 0 0;accent-color:var(--brand)}
+/* holidays */
+.hol-next{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:13px 16px;border-radius:14px;color:#fff;background:linear-gradient(120deg,var(--hero1),var(--hero2))}
+.hol-next b{font-size:17px}.hol-next span{font-size:14px;color:rgba(255,255,255,.88)}.hol-next span:first-child{font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.hol-list{list-style:none;margin:0;padding:0;display:grid}
+.hol{display:flex;align-items:center;gap:14px;padding:11px 0;border-top:1px solid var(--hair)}.hol:first-child{border-top:0}
+.hol-d{flex:none;display:grid;justify-items:center;width:48px;padding:5px 0;border-radius:12px;background:color-mix(in srgb,var(--brand) 9%,var(--surface));color:var(--brand)}
+.hol-d small{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}.hol-d b{font-size:19px;line-height:1.15;font-variant-numeric:tabular-nums}
+.hol-old>summary{cursor:pointer;font-weight:600;padding:12px 0 4px;color:var(--muted)}
+.hol-t{flex:1;min-width:0;display:grid;gap:2px;justify-items:start}.hol-t>b{font-size:15.5px;font-weight:600}
+.hol.past .hol-d{background:var(--mute-soft);color:var(--muted)}.hol.past .hol-t>b{color:var(--muted)}
+.hpk{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--hair)}.hpk:first-child{border-top:0}.hpk.in{opacity:.6}
+.hpk .check2{flex:1 1 200px}.hpk-d{display:flex;align-items:center;gap:6px}
+/* two short panels side by side */
+@media(min-width:1180px){[data-stgrp="trainees"],[data-stgrp="alerts"]{grid-template-columns:repeat(2,minmax(0,1fr))}[data-stgrp="trainees"]>.st-gh,[data-stgrp="trainees"]>#set-units,[data-stgrp="alerts"]>.st-gh{grid-column:1/-1}}
+@media(max-width:800px){.st-wrap{grid-template-columns:minmax(0,1fr);gap:14px}.st-nav{position:static}.st-tabs{display:none}.st-back{display:inline-flex!important}.st-gh{flex-wrap:wrap}.st-gh>.st-ci{display:none}.st-gh{gap:10px}.st-gh>div{flex:1 1 100%;min-width:0}.st-cards,.st-cards:has(>:nth-child(4):last-child){grid-template-columns:minmax(0,1fr);gap:10px}
+ body:has(.st-grp:not([hidden]):not(.st-home)) main>.head p{display:none}.st-card{padding:14px}
+ .hol{flex-wrap:wrap}.hol .actions{flex-basis:100%;padding-left:62px;justify-content:flex-start}.st-days{gap:5px}.st-days span{min-width:40px}}
+</style>`);
 
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{

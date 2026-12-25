@@ -8,7 +8,7 @@
      15 seconds. The page asks for news every 3 seconds while a request is waiting, else every 30 seconds.
    - people: Staff and others on the machine (bioPeoplePanel, p77/p88); numbers: Machine numbers, names, start over
      (bioNumPanel, p76/p77); computer: the office computers and their keys (the second half of bioSetPanel).
-   These three are no longer in Settings; Settings → Fingerprint attendance keeps the attendance rules and links here.
+   These three are no longer in Settings; Settings → Attendance keeps the attendance rules and links here.
    Prototype: requests are carried out at once on the made-up machine list (DB.bioUsers, DB.bioCmdLocal). */
 UI.zkTab=UI.zkTab||"machine";UI.zkQ=UI.zkQ||"";UI.zkF=UI.zkF||"all";
 const ZK={list:[],info:null,asks:[],at:0,busy:false,missing:false};
@@ -85,7 +85,7 @@ function zkMachineTab(){const can=!isViewer(),adm=isAdmin(),U=(BIO.users||[]).sl
   ${adm&&!A&&U.length?`<p class="subt" style="padding:0 14px 12px;margin:0">Press <b>Machine information</b> to see who is a machine admin and change it.</p>`:""}</div>
  <details class="panel" id="zk-reqs" ${zkWaiting()?"open":""}><summary style="cursor:pointer;font-weight:700">Requests to the machine · ${ZK.list.length}${zkWaiting()?' <span class="pill p-pause">waiting</span>':""}</summary>
   ${last.length?`<div class="tblwrap" style="margin-top:8px"><table><thead><tr><th>When</th><th>Request</th><th>Result</th>${can?"<th></th>":""}</tr></thead><tbody>${last.map(c=>`<tr><td>${fdt(c.at)}<div class="subt">${esc(String(c.by||"").replace(/@.*/,""))}</div></td><td>${esc(zkReqTxt(c))}</td><td>${zkPill(c)}<div class="subt">${esc(zkResTxt(c))}</div></td>${can?`<td>${c.status==="wait"?`<button class="btn small" data-act="zk-cancel" data-id="${c.id}">Cancel</button>`:""}</td>`:""}</tr>`).join("")}</tbody></table></div>`:`<p class="subt">No requests yet.</p>`}</details>`}
-/* Settings → Fingerprint attendance keeps the rules; the office computer part moves to this page */
+/* Settings → Attendance keeps the rules; the office computer part moves to this page */
 const ZK_PC_H='<h3 style="margin:6px 0 0">The office computer that sends punches</h3>';
 function zkSplitSet(){const h=bioSetPanel();let i=h.indexOf(ZK_PC_H);if(i<0)return["",h];const so=h.lastIndexOf('<p class="subt" style="margin:0">Started over on',i);if(so>=0&&i-so<400)i=so;const end=h.lastIndexOf("</div>");return[h.slice(0,i),h.slice(i,end)]}
 {const _b=bioSetPanel;bioSetPanel=function(){const h=_b();if(ZK_IN)return h;const i=h.indexOf(ZK_PC_H);if(i<0)return h;let j=i;const so=h.lastIndexOf('<p class="subt" style="margin:0">Started over on',i);if(so>=0&&i-so<400)j=so;

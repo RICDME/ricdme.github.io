@@ -1,6 +1,6 @@
 
 /* =====================================================================
-   P67 · HEALTH CHECK, PROBLEMS LOG, STORAGE USAGE (Settings → Data and backup)
+   P67 · HEALTH CHECK, PROBLEMS LOG, STORAGE USAGE (Settings → Backup and data)
    1. Problems log: every "Part of this page could not be shown" and any
       other error in the app's own code is saved (collection "errs"; one
       record per page and reason, with a count), so it can be seen and
@@ -93,7 +93,7 @@ function usagePanel(){const U=UI.usage||(typeof LIVE==="undefined"||!LIVE?{local
 /* dashboard: warn at 80% (Admins: sizes are fetched once after the app opens) */
 {const _e=extraAttn;extraAttn=function(){const o=_e();const U=UI.usage;if(U&&!U.err&&!U.local){const pd=(U.db_bytes||0)/(stN("lim_db_mb")*1048576),pf=(U.files_bytes||0)/(stN("lim_files_mb")*1048576);
   if(pd>=.8||pf>=.8)o.unshift([Math.round(Math.max(pd,pf)*100),"bad",`% of the free storage used`,pd>=pf?"Database":"Uploaded files","settings"])}
- const n=errList().filter(r=>!r.fixed).length;if(n&&typeof isAdmin==="function"&&isAdmin())o.push([n,"pause",`problem${n>1?"s":""} recorded in the app`,"Settings → Data and backup → Problems","settings"]);return o}}
+ const n=errList().filter(r=>!r.fixed).length;if(n&&typeof isAdmin==="function"&&isAdmin())o.push([n,"pause",`problem${n>1?"s":""} recorded in the app`,"Settings → Backup and data → Problems","settings"]);return o}}
 setTimeout(()=>{try{if(typeof LIVE!=="undefined"&&LIVE&&typeof isAdmin==="function")setTimeout(function w(){if(document.body.classList.contains("public"))return;if(DB&&DB.pgts){try{if(isAdmin())usageFetch(false)}catch(e){}}else setTimeout(w,3000)},4000)}catch(e){}},0);
 
 /* Settings: the three panels in "Data and backup" */

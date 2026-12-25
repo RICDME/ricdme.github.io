@@ -40,7 +40,7 @@ function bioDutyHtml(){const can=!isViewer(),dis=can?"":"disabled",W=bdDuties(),
   <label class="f">Left early: more than (minutes) before the duty ends<input type="number" min="0" max="240" data-bdnum="early" value="${esc(o.early)}" ${dis}></label>
   <label class="f">Second punch ignored within (minutes) <span class="h">pressed twice</span><input type="number" min="0" max="60" data-bdnum="dup" value="${esc(bdDup())}" ${dis}></label>
   <label class="f">A day runs from <span class="h">for night duty</span><input type="time" data-bioset="day" value="${esc(o.day)}" ${dis}></label></div>
-  <p class="subt" style="margin:0">Weekly off days and holidays: Settings → Fingerprint attendance, and "Mark as holiday" on the Day view.</p></div>`}
+  <p class="subt" style="margin:0">Weekly off days and public holidays: <a href="#settings" data-stgo="cal">Settings → Holidays and off days</a>, or "Mark as holiday" on the Day view.</p></div>`}
 
 /* ---------- date range ---------- */
 function rgDefault(){const t=iso(TODAY);if(!UI.rgT)UI.rgT=t;if(!UI.rgF)UI.rgF=t.slice(0,8)+"01";if(UI.rgF>UI.rgT)[UI.rgF,UI.rgT]=[UI.rgT,UI.rgF]}

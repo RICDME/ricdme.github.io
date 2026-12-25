@@ -14,10 +14,10 @@ const rotOnly=()=>visList().filter(v=>v.kind!=="obs");
 const rotOff=()=>DB.settings.rotOff||[0];
 const dIso=d=>iso(d);
 function rotState(v){const t=iso(TODAY),end=v.left||v.end;if(v.start>t)return"Upcoming";if(end<t)return v.left?"Left early":"Completed";return"Current"}
-function rotStats(v){const t=iso(TODAY),end=(v.left||v.end)<t?(v.left||v.end):t,att=v.att||{},off=rotOff();let work=0,nP=0,nL=0,nH=0,nA=0;
- for(let d=P(v.start);iso(d)<=end;d.setDate(d.getDate()+1)){const ds=iso(d),m=att[ds]?.s,isOff=off.includes(d.getDay());
+function rotStats(v){const t=iso(TODAY),end=(v.left||v.end)<t?(v.left||v.end):t,att=v.att||{};let work=0,nP=0,nL=0,nH=0,nA=0;
+ for(let d=P(v.start);iso(d)<=end;d.setDate(d.getDate()+1)){const ds=iso(d),m=att[ds]?.s,isOff=rotIsOff(d);
   if(m==="H"||(isOff&&m!=="P")){nH++;continue}work++;if(m==="P")nP++;else if(m==="L")nL++;else if(ds<t||m==="A")nA++}
- let total=0;for(let d=P(v.start);iso(d)<=(v.left||v.end);d.setDate(d.getDate()+1)){const m=att[iso(d)]?.s;if(m!=="H"&&!off.includes(d.getDay()))total++}
+ let total=0;for(let d=P(v.start);iso(d)<=(v.left||v.end);d.setDate(d.getDate()+1)){const m=att[iso(d)]?.s;if(m!=="H"&&!rotIsOff(d))total++}
  return{work,P:nP,L:nL,A:nA,H:nH,total,pct:work?Math.round(nP/work*100):null}}
 const rotDaysLeft=v=>days(P(v.left||v.end),TODAY);
 const rotPin=()=>String(Math.floor(1000+Math.random()*9000));
@@ -29,30 +29,30 @@ UI.rotTab="Current";UI.rotQ="";
 function vRotating(){const L=rotOnly(),t=iso(TODAY),can=!isViewer();const by=s=>L.filter(v=>rotState(v)===s||(s==="Completed"&&rotState(v)==="Left early"));
  const tabs=["Current","Upcoming","Completed"],q=UI.rotQ.toLowerCase();
  const rows=by(UI.rotTab).filter(v=>!q||(v.name+" "+v.inst+" "+v.unit).toLowerCase().includes(q)).sort((a,b)=>UI.rotTab==="Completed"?(a.end<b.end?1:-1):(a.start<b.start?-1:1));
- const cur=by("Current"),markedToday=cur.filter(v=>v.att?.[t]).length,isOffToday=rotOff().includes(TODAY.getDay());
+ const cur=by("Current"),markedToday=cur.filter(v=>v.att?.[t]).length,isOffToday=rotIsOff(TODAY);
  const todayCell=v=>{const m=v.att?.[t];return`<div class="attbtns">${["P","A","L"].map(s=>`<button class="ab ${m?.s===s?"on a-"+s:""}" data-att="${v.id}|${t}|${s}" ${can?"":"disabled"} title="${AT_L[s]}">${s}</button>`).join("")}${m?.t?`<span class="subt">${m.t}</span>`:""}</div>`};
  return`<div class="head"><div><h2>Rotating trainees</h2><p>PGTs from other institutes on short rotations at RIC. They mark attendance daily; the experience certificate shows their attendance.</p></div>
   <div class="actions">${xbtn("rotating")}${can?`<a class="btn" href="#kiosk">Open attendance kiosk</a><button class="btn primary" data-act="rot-add">Add rotating trainee</button>`:""}</div></div>
  ${rotLinkPanel()}
  <div class="kpis">${[["Current",cur.length,`${markedToday} of ${cur.length} marked today`],["Upcoming",by("Upcoming").length,"starting later"],["Completed",by("Completed").length,`${by("Completed").filter(v=>!v.cert).length} certificates to issue`]].map(([k,n,s])=>`<button class="kpi" data-rottab="${k}" aria-pressed="${UI.rotTab===k}"><span class="n">${n}</span><span class="l">${k}</span><span class="sub">${s}</span></button>`).join("")}</div>
  <div class="panel flush"><div style="padding:12px 16px 0;display:grid;gap:8px"><div class="toolbar"><div class="chips">${tabs.map(k=>`<button class="chip" data-rottab="${k}" aria-pressed="${UI.rotTab===k}">${k}<span class="c">${by(k).length}</span></button>`).join("")}</div><input type="search" id="rotq" placeholder="Search name, institute or unit" value="${esc(UI.rotQ)}" aria-label="Search"></div>
-  ${UI.rotTab==="Current"&&isOffToday?`<p class="subt" style="margin:0">Today is a weekly off day; attendance is optional.</p>`:""}</div>
+  ${UI.rotTab==="Current"&&isOffToday?`<p class="subt" style="margin:0">Today is ${esc(rotOffWhy(TODAY).toLowerCase()==="weekly off"?"a weekly off day":rotOffWhy(TODAY))}; attendance is optional.</p>`:""}</div>
   <div class="tblwrap" style="margin-top:8px"><table><thead><tr><th>Trainee</th><th>Rotation at RIC</th><th>Dates</th>${UI.rotTab==="Current"?"<th>Today</th>":""}<th class="num">Attendance</th>${UI.rotTab==="Completed"?"<th>Certificate</th>":""}</tr></thead><tbody>
   ${rows.map(v=>{const s=rotStats(v),dl=rotDaysLeft(v);return`<tr><td><a href="#rot-${v.id}"><b>Dr. ${esc(v.name)}</b></a>${rotNew(v)?' <span class="pill p-pend">New · check documents</span>':""}<div class="subt">${esc(v.program||"")} ${esc(v.spec||"")}${v.year?" · Year "+esc(v.year):""} · ${esc(v.inst||"")}</div></td>
    <td>${esc(v.unit||"")}<div class="subt">${esc(rotFac(v))}</div></td><td>${fd(v.start)} – ${fd(v.left||v.end)}<div class="subt">${UI.rotTab==="Current"?`${dl} day${dl===1?"":"s"} left`:UI.rotTab==="Upcoming"?`starts in ${days(P(v.start),TODAY)} days`:rotState(v)}</div></td>
    ${UI.rotTab==="Current"?`<td>${todayCell(v)}</td>`:""}<td class="num">${s.pct==null?"—":`<b class="${s.pct<75?"d-red":""}">${s.pct}%</b><div class="subt">${s.P} of ${s.work} days</div>`}</td>
    ${UI.rotTab==="Completed"?`<td>${v.cert?`<span class="pill p-ric">Issued</span><div class="subt">${esc(v.cert.no)}</div>`:`<a class="btn small" href="#rot-${v.id}">Issue</a>`}</td>`:""}</tr>`}).join("")||`<tr><td colspan="6" class="empty">${UI.rotTab==="Current"?"No rotating trainees at RIC right now.":UI.rotTab==="Upcoming"?"None scheduled.":"None yet."}</td></tr>`}
  </tbody></table></div></div>
- <p class="subt">Weekly off: ${rotOff().map(d=>["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][d]).join(", ")||"none"}. Off days and holidays are not counted as working days. Unmarked past working days count as absent.${can?` <button class="btn link" data-act="rot-off">Change</button>`:""}</p>`}
+ <p class="subt">Weekly off: ${rotOff().map(d=>["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][d]).join(", ")||"none"}. Off days and public holidays (Settings → Holidays and off days) are not counted as working days. Unmarked past working days count as absent.${can?` <button class="btn link" data-act="rot-off">Change</button>`:""}</p>`}
 
 /* ---------- profile ---------- */
 function vRot(){const v=visList().find(x=>x.id===route.id);if(!v)return`<div class="panel">Not found. <a href="#rotating">Back</a></div>`;const s=rotStats(v),st=rotState(v),can=!isViewer(),t=iso(TODAY);
  const months=[];if(v.start&&(v.left||v.end))for(let m=v.start.slice(0,7);m<=(v.left||v.end).slice(0,7);m=mAdd(m,1))months.push(m);
  const cal=m=>{const f=P(m+"-01"),st0=new Date(f);st0.setDate(1-((f.getDay()+6)%7));const cells=[];for(let k=0;k<42;k++){const d=new Date(st0);d.setDate(st0.getDate()+k);cells.push(d)}
   const last=cells.findLastIndex(d=>iso(d).slice(0,7)===m);const rowsN=Math.ceil((last+1)/7);
-  return`<div class="attcal"><h4>${f.toLocaleDateString("en-GB",{month:"long",year:"numeric"})}</h4><div class="acg">${["M","T","W","T","F","S","S"].map(x=>`<span class="acgh">${x}</span>`).join("")}${cells.slice(0,rowsN*7).map(d=>{const ds=iso(d),inR=ds>=v.start&&ds<=(v.left||v.end)&&ds.slice(0,7)===m,mk=v.att?.[ds],off=rotOff().includes(d.getDay());
+  return`<div class="attcal"><h4>${f.toLocaleDateString("en-GB",{month:"long",year:"numeric"})}</h4><div class="acg">${["M","T","W","T","F","S","S"].map(x=>`<span class="acgh">${x}</span>`).join("")}${cells.slice(0,rowsN*7).map(d=>{const ds=iso(d),inR=ds>=v.start&&ds<=(v.left||v.end)&&ds.slice(0,7)===m,mk=v.att?.[ds],off=rotIsOff(d);
    if(!inR)return`<span class="acd out">${ds.slice(0,7)===m?d.getDate():""}</span>`;const cls=mk?"a-"+mk.s:off?"a-off":ds<t?"a-miss":"";
-   return`<button class="acd ${cls} ${ds===t?"today":""}" data-attcyc="${v.id}|${ds}" ${can&&ds<=t?"":"disabled"} title="${fd(ds)}: ${mk?AT_L[mk.s]+(mk.t?" at "+mk.t:"")+(mk.by?" · "+mk.by:""):off?"Weekly off":ds<t?"Not marked (absent)":""}">${d.getDate()}</button>`}).join("")}</div></div>`};
+   return`<button class="acd ${cls} ${ds===t?"today":""}" data-attcyc="${v.id}|${ds}" ${can&&ds<=t?"":"disabled"} title="${fd(ds)}: ${mk?AT_L[mk.s]+(mk.t?" at "+mk.t:"")+(mk.by?" · "+mk.by:""):off?esc(rotOffWhy(d)):ds<t?"Not marked (absent)":""}">${d.getDate()}</button>`}).join("")}</div></div>`};
  return`<div><a href="#rotating" class="btn link" style="padding-left:0">← Rotating trainees</a></div>
  <div class="panel"><div class="prof"><div class="avatar" aria-hidden="true">${esc(v.name.split(" ").map(w=>w[0]).slice(0,2).join(""))}</div>
   <div class="who"><div class="code">Rotating trainee · ${st}</div><h2>Dr. ${esc(v.name)}</h2><div class="meta"><span>${esc(v.program||"")} ${esc(v.spec||"")}${v.year?" · Year "+esc(v.year):""}</span><span>${esc(v.inst||"")}</span><span>${esc(v.unit||"")} at RIC</span></div></div>
@@ -163,7 +163,7 @@ document.addEventListener("click",e=>{const r=e.target.closest("[data-rottab],[d
  if(act==="rot-del"){if(r.dataset.armed!=="1"){r.dataset.armed="1";r.textContent="Tap again to remove";return}DB.visitors=visList().filter(x=>x!==v);log(`Rotating trainee removed: Dr. ${v.name} (${v.inst})`);toast("Removed");go("rotating")}});
 document.addEventListener("input",e=>{if(e.target.id==="rotq"){UI.rotQ=e.target.value;const p=e.target.selectionStart;render();const n=document.getElementById("rotq");n.focus();n.setSelectionRange(p,p)}});
 function sheetRotOff(){const D=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],o=rotOff();
- openSheet("Weekly off days",`<p class="subt" style="margin:0">Days not counted as working days for rotating trainees. Public holidays can be marked "H" on each trainee's attendance calendar.</p>${D.map((d,i)=>`<label class="check"><input type="checkbox" name="off${i}" ${o.includes(i)?"checked":""}> ${d}</label>`).join("")}`,()=>{
+ openSheet("Weekly off days",`<p class="subt" style="margin:0">Days not counted as working days for rotating trainees. Public holidays come from the list in Settings → Holidays and off days; a holiday for one person can still be marked "H" on their attendance calendar.</p>${D.map((d,i)=>`<label class="check"><input type="checkbox" name="off${i}" ${o.includes(i)?"checked":""}> ${d}</label>`).join("")}`,()=>{
   DB.settings.rotOff=D.map((d,i)=>document.querySelector(`#sheetform [name="off${i}"]`).checked?i:null).filter(x=>x!=null);log("Weekly off days for rotating trainees changed");toast("Saved");return true})}
 VIEW_ACTS.add("rot-cert");
 EXPORTS.rotating=()=>({file:"Rotating trainees",sheets:[sheetFrom("Rotating trainees",rotOnly().map(v=>{const s=rotStats(v);return{"Name":"Dr. "+v.name,"Parent institute":v.inst,"Programme":v.program,"Specialty":v.spec,"Year":v.year,"Rotation unit":v.unit,"Supervisor":rotFac(v),"Start":v.start,"End":v.left||v.end,"Status":rotState(v),"Working days":s.work,"Present":s.P,"Leave":s.L,"Absent":s.A,"Attendance %":s.pct??"","Mobile":v.mobile||"","Certificate":v.cert?.no||""}}))]});

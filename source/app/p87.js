@@ -8,7 +8,7 @@
      use the second address (the Cloudflare forwarder) at once, and test
      the connection (check.html).
    - A start that took more than 15 s, or needed the CDN or the forwarder,
-     is noted under Settings → Data and backup → Problems (kind
+     is noted under Settings → Backup and data → Problems (kind
      "Start-up"), so the office can see how often it happens.
    ===================================================================== */
 const SUPA_LOCAL="lib-supabase.js";

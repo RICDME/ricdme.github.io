@@ -1,7 +1,7 @@
 
 /* =====================================================================
    P76 · MACHINE NUMBERS BY RULES, NAMES ON THE MACHINE, START OVER
-   - Numbering rules (Settings → Biometric attendance → Machine numbers):
+   - Numbering rules (Settings → Attendance → Machine numbers):
      reserved numbers (e.g. 1–10 for DME&T staff), the first number, the
      order (6 choices) and either one continuous list or a block per
      specialty (each with its own first number). "Give numbers to PGTs
@@ -50,7 +50,7 @@ function bioPlan(all,cur,only){const R=bioNum(),res=bioReservedSet(R.reserved),L
  const fill=f.querySelector('[data-act="bion-fill"]');if(fill){fill.textContent="Give numbers to PGTs without one (by the rules)";fill.insertAdjacentHTML("afterend",`<button type="button" class="btn small" data-act="bion-all">Renumber everyone (before enrolment only)</button>`)}
  const first=f.querySelector("p.subt");if(first)first.insertAdjacentHTML("afterend",`<div class="flag info" style="margin:0">Rules: ${R.mode==="block"?"a block of numbers for each specialty":`from ${esc(R.start)}`}, ${esc((BIO_ORDERS.find(o=>o[0]===R.order)||BIO_ORDERS[0])[1].toLowerCase())}${R.reserved?`; kept free: ${esc(R.reserved)}`:""}. <a href="#settings" data-bio-set="1" data-act="close">Change the rules</a></div>`);
  f.querySelectorAll("[data-bion]").forEach(i=>{const p=DB.pgts.find(x=>x.id===i.dataset.bion);const s=i.closest("tr").querySelector(".subt");if(p&&s)s.insertAdjacentHTML("beforeend",` · on the machine: <span class="code">${esc(bioMachineName(p))}</span>`)});
- const S=SHEET;if(!S)return;const save=S.onSave;S.onSave=function(){const res=bioReservedSet(bioNum().reserved);for(const i of document.querySelectorAll("#sheetform [data-bion]")){const v=i.value.trim();if(v&&res.has(v))return fail(`Number ${v} is kept free for staff (Settings → Biometric attendance).`)}return save.apply(this,arguments)}}}
+ const S=SHEET;if(!S)return;const save=S.onSave;S.onSave=function(){const res=bioReservedSet(bioNum().reserved);for(const i of document.querySelectorAll("#sheetform [data-bion]")){const v=i.value.trim();if(v&&res.has(v))return fail(`Number ${v} is kept free for staff (Settings → Attendance).`)}return save.apply(this,arguments)}}}
 document.addEventListener("click",e=>{const b=e.target.closest('[data-act="bion-fill"],[data-act="bion-all"]');if(!b)return;e.stopImmediatePropagation();
  const ins=[...document.querySelectorAll("#sheetform [data-bion]")],all=b.dataset.act==="bion-all";
  if(all&&b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Tap again: every PGT gets a new number";return}
@@ -74,7 +74,7 @@ function bioNumPanel(){const R=bioNum(),can=!isViewer(),B=bioBlockStarts(),specs
  <h3 style="margin:6px 0 0">Names on the machine</h3>
  <p class="subt" style="margin:0">The office computer puts each PGT's number and name on the machine, with a short specialty tag${ex?`, e.g. <span class="code">${esc(bioMachineName(ex))}</span>`:""}. Staff then only register the fingerprints there. Up to 24 letters.</p>
  <div class="tblwrap"><table><thead><tr><th>Specialty</th><th>Tag</th></tr></thead><tbody>${specs.map(s=>`<tr><td>${esc(s)}</td><td><input style="width:90px" maxlength="6" data-biotag="${esc(s)}" value="${esc(bioTag(s))}" ${can?"":"disabled"}></td></tr>`).join("")}</tbody></table></div>
- ${isAdmin()?`<h3 style="margin:6px 0 0">Start over</h3><p class="subt" style="margin:0">Before attendance starts counting: deletes the punches received so far, excuses and holidays, and can renumber everyone by the rules.</p><div class="actions" style="justify-content:flex-start"><button class="btn small danger" data-act="bio-reset">Start over</button></div>`:""}</div>`}
+ ${isAdmin()?`<h3 style="margin:6px 0 0">Start over</h3><p class="subt" style="margin:0">Before attendance starts counting: deletes the punches received so far, excuses and days marked as a holiday, and can renumber everyone by the rules.</p><div class="actions" style="justify-content:flex-start"><button class="btn small danger" data-act="bio-reset">Start over</button></div>`:""}</div>`}
 document.addEventListener("change",e=>{const t=e.target;if(!DB||isViewer()||!t.dataset)return;
  if(t.dataset.bionum||t.dataset.bioblock!=null||t.dataset.biotag!=null){const c={...((DB.settings&&DB.settings.bio)||{})},R={...bioNum(),blocks:{...(bioNum().blocks||{})}};c.tags={...(c.tags||{})};let what="";
   if(t.dataset.bionum){const k=t.dataset.bionum;let v=t.value.trim();if(k==="start"||k==="block"){v=+v;if(!(v>0)){toast("Enter a number");return}}if(k==="reserved"&&v&&!bioReservedSet(v).size){toast("Write numbers like 1-10, 99");return}R[k]=v;what=`machine numbers: ${k} ${v}`}
@@ -86,7 +86,7 @@ document.addEventListener("change",e=>{const t=e.target;if(!DB||isViewer()||!t.d
 document.addEventListener("click",e=>{const b=e.target.closest('[data-act="bio-reset"]');if(!b||!DB||!isAdmin())return;
  openSheet("Start over",`<p style="margin:0">Use this once, before attendance starts counting. Choose what to clear:</p>
  <label class="check2"><input type="checkbox" name="punch" checked> Delete all punches received so far${LIVE?" (punches older than now still stored on the machine are ignored too)":""}</label>
- <label class="check2"><input type="checkbox" name="ex" checked> Delete excuses and holidays marked</label>
+ <label class="check2"><input type="checkbox" name="ex" checked> Delete excuses and the days marked as a holiday one by one (the public holidays list in Settings stays)</label>
  <label class="check2"><input type="checkbox" name="renum" checked> Give every PGT a new machine number by the rules</label>
  <p class="subt" style="margin:0">People already on the machine stay there; with new numbers, the office computer adds the new numbers and names. Delete old test entries on the machine itself if needed (Menu → User Mgt).</p>`,()=>{
   const want=n=>document.querySelector(`#sheetform [name="${n}"]`).checked,done=[];

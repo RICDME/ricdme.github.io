@@ -112,7 +112,7 @@ function pushSetupPanel(){if(!isAdmin())return"";const P=DB.settings.push||{},ur
  const cron=`create extension if not exists pg_cron;\ncreate extension if not exists pg_net;\nselect cron.unschedule('dme-push') where exists (select 1 from cron.job where jobname = 'dme-push');\nselect cron.schedule('dme-push', '* * * * *', $$ select net.http_post(url := '${url}/functions/v1/dme-push', headers := '{"Content-Type": "application/json"}'::jsonb, body := '{}'::jsonb) $$);`;
  UI.pushCron=cron;
  const step=(n,t,body)=>`<li><b>${t}</b><div style="display:grid;gap:6px;margin-top:4px">${body}</div></li>`;
- return`<div class="panel" id="set-pushsetup" style="display:grid;gap:10px"><h3 style="margin:0">Set up phone notifications (once)</h3>
+ return`<details class="panel st-rare" id="set-pushsetup" ${!P.pub||K||UI.psOpen?"open":""}><summary>Set up phone notifications <span class="subt">${P.pub?`done${P.at?" "+fd(dDay(P.at)):""}; open only to do it again`:"once, by the Director"}</span></summary><div style="display:grid;gap:10px;margin-top:10px">
  <p class="subt" style="margin:0">Done once by the Director, about 30 minutes. Everything runs on your Supabase project, within the free plan. Each step has a copy button; in Supabase, paste and press the button named.</p>
  <ol class="nt-steps">
  ${step(1,"Run the database script",`<span>Supabase → SQL Editor → New query → paste → Run.</span><span><button class="btn small" data-act="ps-copy" data-k="sql">Copy the script (10_push.sql)</button></span>`)}
@@ -124,7 +124,7 @@ function pushSetupPanel(){if(!isAdmin())return"";const P=DB.settings.push||{},ur
    <span><button class="btn small" data-act="ps-check">Check the function</button> <span class="subt" id="ps-check-out"></span></span>`)}
  ${step(4,"Run it every minute",`<span>SQL Editor → New query → paste → Run. (Needs the pg_cron and pg_net extensions, which the script turns on.)</span><span><button class="btn small" data-act="ps-copy" data-k="cron">Copy the schedule</button></span>`)}
  ${step(5,"Turn it on and test",`<span>Above, under "Phone notifications on this device": Turn on, then Send me a test. Then ask the team to turn it on, each on their own phone.</span>`)}
- </ol></div>`}
+ </ol></div></details>`}
 async function pushMakeKeys(){if(P_KEYGEN)return;P_KEYGEN=1;try{const kp=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign","verify"]);
   const pub=b64u(await crypto.subtle.exportKey("raw",kp.publicKey)),jwk=await crypto.subtle.exportKey("jwk",kp.privateKey);
   DB.settings.push={pub,at:new Date().toISOString(),by:ME};UI.pushKeys={pub,priv:jwk.d};log("Phone notification keys made");persist();UI.pushSt=null;render();ntRefreshPanels()}catch(e){toast("Could not make the keys: "+(e.message||e))}finally{P_KEYGEN=0}}

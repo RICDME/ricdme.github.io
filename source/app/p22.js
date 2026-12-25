@@ -45,7 +45,7 @@ function calItems(){const out=[],mon=d=>d.slice(0,7);
   out.push({key:"f:"+f.month+f.t,date:"",month:f.month,type:isEx?"exam":"orient",title:isEx?"Six-monthly internal examination ("+(f.month.endsWith("06")?"Jun–Jul":"Nov–Dec")+")":"PGT orientation (first week)",sub:"From the annual calendar",status:"Planned",href:isEx?"exams":"orientation"})});
  return out}
 const calKey=i=>(i.date||i.month+"-32");
-const calUpcoming=()=>{const t=iso(TODAY),m=t.slice(0,7);return calItems().filter(i=>i.status!=="Cancelled"&&i.status!=="Held"&&(i.date?(i.end||i.date)>=t:i.month>=m)).sort((a,b)=>{const ka=a.date||a.month+"-32",kb=b.date||b.month+"-32";return ka<kb?-1:ka>kb?1:(a.date?0:1)-(b.date?0:1)})};
+const calUpcoming=()=>{const t=iso(TODAY),m=t.slice(0,7);return calItems().filter(i=>i.type!=="holiday"&&i.status!=="Cancelled"&&i.status!=="Held"&&(i.date?(i.end||i.date)>=t:i.month>=m)).sort((a,b)=>{const ka=a.date||a.month+"-32",kb=b.date||b.month+"-32";return ka<kb?-1:ka>kb?1:(a.date?0:1)-(b.date?0:1)})};
 
 /* ---------- dashboard strip: the next three ---------- */
 function calStrip(){const U=calUpcoming().filter((i,x,A)=>!i.ev||A.findIndex(j=>j.ev===i.ev)===x).slice(0,3);/* a repeating event shows only its next date */if(!U.length)return"";
@@ -84,7 +84,7 @@ function calMonth(vis,m0){const m=UI.calM||m0,first=P(m+"-01"),start=new Date(fi
 function sheetEvent(e,occ){const n=!e;e=e||{type:"talk",title:"",date:iso(TODAY),end:"",time:"",venue:"",speaker:"",speakerInfo:"",sponsor:"",dept:"",focal:"",status:"Planned",notes:""};
  const R=e.rep||{},oc=occ&&e.rep&&e.rep.k?occ:"",ocx=oc&&e.occ&&e.occ[oc]&&e.occ[oc].status==="Cancelled";
  openSheet(n?"Add to the calendar":"Edit event",`${oc?`<div class="flag info" style="display:grid;gap:8px"><span><b>${fd(oc)}</b> is one date of an event that ${esc(repLabel(e).replace(/^E/,"e"))}.${ocx?" <b>This date is cancelled.</b>":""} Changes below apply to every date.</span><span><button type="button" class="btn small" data-act="ev-occx" data-id="${e.id}" data-occ="${oc}">${ocx?"Restore this date":"Cancel only this date"}</button></span></div>`:""}
- <label class="f">Type<select name="type" id="ev-type">${opt(EV_TYPES.map(([k,l])=>[k,l]),e.type)}</select></label>
+ <label class="f">Type<select name="type" id="ev-type">${opt(EV_TYPES.filter(([k])=>k!=="holiday").map(([k,l])=>[k,l]),e.type)}</select></label>
  <label class="f">Title <span class="h">for a talk, the topic</span><input name="title" value="${esc(e.title)}" placeholder="e.g. Heart failure: what's new in 2026"></label>
  <div class="grid2"><label class="f"><span id="ev-dl">${R.k?"First date":"Date"}</span><input type="date" name="date" id="ev-date" value="${e.date||""}"></label><label class="f">Ends <span class="h">if more than one day</span><input type="date" name="end" value="${e.end||""}"></label></div>
  <div class="grid2"><label class="f">Time<input name="time" value="${esc(e.time||"")}" placeholder="e.g. 2:00 pm"></label><label class="f">Venue<input name="venue" list="ev-venues" value="${esc(e.venue||"")}"></label></div>
