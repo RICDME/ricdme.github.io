@@ -51,6 +51,24 @@ const webpush=require(path.join(__dirname,'node_modules','web-push'));
  expect(pre.status===200&&pre.headers.get('access-control-allow-origin')==='*'&&/content-type/.test(pre.headers.get('access-control-allow-headers')||''),'answers the browser\'s permission check (CORS)');
  const res=await mod.handle(new Request('https://x/functions/v1/dme-push',{method:'POST',body:'{}'}),env,webpush);const jb=await res.json();
  expect(res.status===200&&res.headers.get('access-control-allow-origin')==='*'&&jb.sent===0,'its answer can be read by the app');
+ // backup reminder (27): every day from 9 am until a backup is downloaded, Admins only
+ if(sql(`select pg_get_functiondef('dme_push_pending()'::regprocedure) like '%lastBackup%'`)==='t'){
+  const was=sql(`select data from dme_records where coll='meta' and id='settings'`);const nine=sql(`select (now() at time zone 'Asia/Karachi')::time>='09:00'`)==='t';
+  const day=n=>sql(`select ((now() at time zone 'Asia/Karachi')::date-${n})::text`);
+  const set=o=>sql(`insert into dme_records(coll,id,ord,data) values('meta','settings',0,'${JSON.stringify(o)}') on conflict(coll,id) do update set data=excluded.data,deleted=false`);
+  const pend=()=>JSON.parse(sql('select dme_push_pending()')).filter(x=>/^backup:/.test(x.nid));
+  sql(`update dme_push_subs set kinds='{backup}',created=now()-interval '2 days'`);
+  set({lastBackup:{at:day(9)+'T06:00:00Z'}});let L=pend();
+  if(nine){expect(L.length===1&&L[0].nid==='backup:'+day(0)&&L[0].title==='Weekly backup due'&&/9 days ago/.test(L[0].body)&&L[0].url==='./#settings-data','backup 9 days old: one notice for today, opening the backup page: '+JSON.stringify(L.map(x=>x.nid)));
+   await mod.run(env,webpush);expect(pend().length===0,'sent once a day');sql(`update dme_push_sent set nid='backup:'||'${day(1)}' where nid like 'backup:%'`);expect(pend().length===1,'yesterday\'s notice does not stop today\'s');sql(`delete from dme_push_sent`);
+   set({});expect(/No full backup/.test((pend()[0]||{}).body||''),'no backup ever: says so');
+   set({backup_days:14,lastBackup:{at:day(15)+'T06:00:00Z'}});expect((pend()[0]||{}).title==='Backup due','another number of days in Settings: "Backup due"');
+   sql(`update dme_records set data=jsonb_set(data,'{0,role}','"Editor"') where coll='meta' and id='staff'`);expect(pend().length===0,'only Admins are told')}
+  else expect(L.length===0,'nothing before 9 am');
+  sql(`update dme_records set data=jsonb_set(data,'{0,role}','"Admin"') where coll='meta' and id='staff'`);
+  set({lastBackup:{at:day(3)+'T06:00:00Z'}});expect(pend().length===0,'backup 3 days old: no notice');
+  if(was)sql(`update dme_records set data='${was.replace(/'/g,"''")}' where coll='meta' and id='settings'`);else sql(`delete from dme_records where coll='meta' and id='settings'`)}
+ else console.log('skipped: run 27_backup_notice.sql on the test database for the backup reminder');
  sql(`delete from dme_push_subs;delete from dme_push_sent;delete from dme_records where coll='visitors' and id='VP1'`);
  srv.close();api.close();
 })().catch(e=>{console.log('ERR',e.message);process.exit(1)});

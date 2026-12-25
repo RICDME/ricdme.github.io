@@ -64,9 +64,7 @@ function bkPanel(){const b=DB.settings.lastBackup,a=bkAge();
  <div class="actions" style="justify-content:flex-start"><button class="btn primary" data-act="bk-dl">Download full backup</button></div></div>`}
 {const _v=vSettings;vSettings=function(){return _v().replace('<div class="chips"><button class="chip" data-jump="set-thr">','<div class="chips"><button class="chip" data-jump="set-backup">Backup</button><button class="chip" data-jump="set-thr">')
  .replace('<div class="panel" id="set-thr">',bkPanel()+'<div class="panel" id="set-thr">')}}
-function bkBanner(){if(!isAdmin())return"";const a=bkAge();if(a!=null&&a<7)return"";
- return`<div class="flag" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span><b>Weekly backup due.</b> ${a==null?"No full backup has been downloaded yet.":`The last full backup was ${a} days ago.`}</span><button class="btn small primary" data-act="bk-dl">Download backup now</button></div>`}
-{const _o=vOverview;vOverview=function(){const h=_o(),b=bkBanner()+wsPastBanner();if(!b)return h;const i=h.indexOf('<div class="actions">',h.indexOf("<h2>Dashboard</h2>"));const j=i<0?-1:h.indexOf("</div></div>",i);
+{const _o=vOverview;vOverview=function(){const h=_o(),b=wsPastBanner();if(!b)return h;const i=h.indexOf('<div class="actions">',h.indexOf("<h2>Dashboard</h2>"));const j=i<0?-1:h.indexOf("</div></div>",i);
  return j<0?b+h:h.slice(0,j+12)+b+h.slice(j+12)}}
 
 /* ---------- 3. workshops whose month has passed ---------- */

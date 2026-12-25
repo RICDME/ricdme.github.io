@@ -10,7 +10,7 @@
 --   dme_push_pending / dme_push_done   for the sending function only (service role)
 -- What is new is worked out from the records themselves: tasks (new for you,
 -- update requested, reply, due today), online observership, PGT and rotation
--- applications, workshop registrations, and problems recorded (Admins).
+-- applications, workshop registrations, problems recorded and the backup reminder (Admins).
 -- =====================================================================
 create table if not exists public.dme_push_subs (
   endpoint text primary key,
@@ -141,9 +141,19 @@ ev as (
   where w.coll = 'workshops' and not w.deleted and g ->> 'at' is not null
   union all
   -- problems recorded in the app (Admins)
-  select 'problem:' || e.id || ':' || coalesce(e.data ->> 'last', ''), 'problem', 'Problem recorded in the app', left(e.data ->> 'why', 140), './#settings',
+  select 'problem:' || e.id || ':' || coalesce(e.data ->> 'last', ''), 'problem', 'Problem recorded in the app', left(e.data ->> 'why', 140), './#settings-data',
          (e.data ->> 'last')::timestamptz, null, '__admin'
   from dme_records e where e.coll = 'errs' and not e.deleted and e.data ->> 'fixed' is null and e.data ->> 'last' is not null
+  union all
+  -- full backup due: every day at 9 am, Pakistan time, until one is downloaded (Admins)
+  select 'backup:' || k.today, 'backup', case when k.days = 7 then 'Weekly backup due' else 'Backup due' end,
+         case when k.last is null then 'No full backup has been downloaded yet.' else 'The last full backup was ' || (k.today - k.last) || ' day' || case when k.today - k.last = 1 then '' else 's' end || ' ago.' end
+           || ' Tap to download one.', './#settings-data', (k.today + time '09:00') at time zone 'Asia/Karachi', null, '__admin'
+  from (select (now() at time zone 'Asia/Karachi')::date as today,
+               ((nullif(r.data -> 'lastBackup' ->> 'at', ''))::timestamptz at time zone 'Asia/Karachi')::date as last,
+               case when r.data ->> 'backup_days' ~ '^[0-9]{1,4}$' then (r.data ->> 'backup_days')::int else 7 end as days
+        from dme_records r where r.coll = 'meta' and r.id = 'settings' and not r.deleted) k
+  where (k.last is null or k.today - k.last >= k.days) and (now() at time zone 'Asia/Karachi')::time >= '09:00'
 ),
 due as (
   select s.endpoint, s.sub, ev.nid, ev.title, ev.body, ev.url

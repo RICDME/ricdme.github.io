@@ -17,7 +17,8 @@
 const NT_KINDS=[["task_new","A new task for you",1,1],["task_ask","An update is requested from you",1,1],["task_reply","A reply to your update request",1,1],["task_due","Your task is due today",1,1],
  ["obs_new","New observership application",1,1],["pgt_new","New PGT registration",1,1],["rot_new","New rotation registration",1,0],["ws_reg","New workshop registration",1,0],["problem","Problem recorded in the app",1,1]];
 const NT_ICON={task_new:"T",task_ask:"?",task_reply:"↩",task_due:"!",obs_new:"O",pgt_new:"P",rot_new:"R",ws_reg:"W",problem:"⚠"};
-const ntCan=k=>/^task_/.test(k)?true:k==="problem"?isAdmin():k==="pgt_new"?canSee("verify"):k==="ws_reg"?canSee("workshops"):canSee("pgts");
+const ntCanExtra={};/* kinds added later: who may have them */
+const ntCan=k=>ntCanExtra[k]?ntCanExtra[k]():/^task_/.test(k)?true:k==="problem"?isAdmin():k==="pgt_new"?canSee("verify"):k==="ws_reg"?canSee("workshops"):canSee("pgts");
 const NT_LK="dme-notif-local";
 function ntRec(){const who=typeof dashWho==="function"?dashWho():String(ME||"").toLowerCase();let r=null;try{r=(DB.uprefs||[]).find(x=>x.who===who)}catch(e){}
  if(isViewer()||!r){const loc=lsGet(NT_LK,{})[who];if(isViewer())return loc||{}}return(r&&r.notif)||{}}
@@ -37,7 +38,7 @@ function ntList(){if(!DB)return[];const out=[],A=a=>Array.isArray(a)?a:[],T=x=>{
   else if(v.src==="form")add("rot_new:"+v.id,"rot_new","New rotation registration",[v.name,v.inst].filter(Boolean).join(" · "),"rot-"+v.id,v.regAt)});
  A(DB.pgts).forEach(p=>{if(p.reg==="Pending")add("pgt_new:"+p.id,"pgt_new","New PGT registration",["Dr. "+p.name,p.spec].filter(Boolean).join(" · "),"pgt-"+p.id,p.regAt||p.submitted)});
  A(DB.workshops).forEach(w=>A(w.regs).forEach(r=>{if(r.at)add(`ws_reg:${w.id}:${r.id}`,"ws_reg","New workshop registration",`${(r.a&&r.a.name)||"Participant"} · ${w.title}`,"ws-"+w.id,r.at)}));
- A(DB.errs).forEach(e=>{if(!e.fixed&&e.last)add(`problem:${e.id}:${e.last}`,"problem","Problem recorded in the app",String(e.why||"").slice(0,140),"settings",e.last)});
+ A(DB.errs).forEach(e=>{if(!e.fixed&&e.last)add(`problem:${e.id}:${e.last}`,"problem","Problem recorded in the app",String(e.why||"").slice(0,140),"settings-data",e.last)});
  const cut=Date.now()-30*864e5;return out.filter(x=>T(x.at)>=cut&&T(x.at)<=Date.now()+864e5).sort((a,b)=>a.at<b.at?1:-1).slice(0,60)}
 function ntReadAt(){const n=ntRec();return n.readAt||new Date(Date.now()-3*864e5).toISOString()}
 const ntUnread=x=>{const n=ntRec();return x.at>ntReadAt()&&!(n.read&&n.read[x.nid])};

@@ -34,7 +34,7 @@ function ufMore(){const M=document.getElementById("main");if(!M||!ufPhone())retu
   const det=document.createElement("details");det.className="more-acts";
   det.innerHTML=`<summary class="btn small" aria-label="More actions">More ▾</summary><div class="more-pop"></div>`;
   det.lastElementChild.append(...move);a.append(det);a.dataset.uf="1";
-  det.addEventListener("toggle",()=>{if(!det.open)return;det.classList.remove("toright");const r=det.getBoundingClientRect();if(r.left+Math.min(260,innerWidth-32)>innerWidth-12)det.classList.add("toright")})})}
+  det.addEventListener("toggle",()=>{if(!det.open)return;det.classList.remove("toright");const r=det.getBoundingClientRect();if(r.left+Math.min(260,innerWidth-32)>innerWidth-12)det.classList.add("toright");moreFit(det)})})}
 function ufTall(){const M=document.getElementById("main");if(!M)return;
  M.querySelectorAll(".tblwrap:not(.tall)").forEach(w=>{const t=w.querySelector(":scope > table");if(!t||!t.tHead)return;
   if(t.tBodies[0]&&t.tBodies[0].rows.length>30)w.classList.add("tall")})}
