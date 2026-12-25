@@ -7683,7 +7683,7 @@ setInterval(dayCheck,60000);document.addEventListener("visibilitychange",()=>{if
 {const _c=closeSheet;closeSheet=function(){_c();if(UI.dayStale){UI.dayStale=0;setTimeout(render,0)}}}
 
 /* 3 · new version available */
-const APP_BUILD="9b5439d86e4e";
+const APP_BUILD="2febbb52ab8f";
 let VER={seen:0,shown:0};
 function verCheck(force){if(typeof LIVE==="undefined"||!LIVE||APP_BUILD.indexOf("_")===0||VER.shown)return;const t=Date.now();if(!force&&t-VER.seen<10*60000)return;VER.seen=t;
  fetch("index.html?vc="+t,{cache:"no-store"}).then(r=>r.ok?r.text():"").then(h=>{const m=h.match(/const APP_BUILD="([0-9a-f]{8,})"/);if(m&&m[1]!==APP_BUILD)verNew()}).catch(()=>{})}
@@ -15004,7 +15004,7 @@ html.fx details>summary::marker{transition:color .2s}
 const UNDO={snap:null,ix:{},last:null,restoring:false,queued:false,ms:8000};
 const UNDO_SKIP_META=new Set(["errs","uprefs","recent","vcf"]);
 const undoKey=r=>r.coll+"|"+r.id;
-const undoSkip=r=>r.coll==="audit"||(r.coll==="meta"&&UNDO_SKIP_META.has(r.id));
+const undoSkip=r=>r.coll==="audit"||UNDO_SKIP_META.has(r.coll)||(r.coll==="meta"&&UNDO_SKIP_META.has(r.id));
 function undoBuild(){if(!DB||typeof dbRows!=="function")return;const s={},ix={};try{dbRows().forEach(r=>{if(undoSkip(r))return;const k=undoKey(r);s[k]=sj(r.data);ix[k]=r.ord})}catch(e){return}UNDO.snap=s;UNDO.ix=ix}
 /* the changes since the copy: {key: {old (text or null), now (text or null), ix}} */
 function undoDiff(){const ch={},seen=new Set(),s=UNDO.snap;if(!s)return ch;

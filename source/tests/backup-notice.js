@@ -17,7 +17,7 @@ await age(9);expect(!/backup due/i.test(await d.textContent('main')),'no backup 
 let n=await L();expect(n.length===1&&!n[0].today,'at 8:00 the notice is still yesterday\'s');
 await d.clock.fastForward(61*60000);n=await L();expect(n.length===1&&n[0].today&&n[0].un&&n[0].t==='Weekly backup due'&&/9 days ago/.test(n[0].b),'from 9:00: a new notice for today: '+JSON.stringify(n));
 await d.evaluate(()=>render());await d.click('#bellbtn');await d.clock.runFor(400);expect(await d.isVisible('.nt-item[data-nt^="backup:"]'),'listed under the bell');
-expect(!(await L())[0].un,'read once the bell was opened');
+expect(!(await d.isVisible('.toast-undo')),'opening the bell offers no Undo');expect(!(await L())[0].un,'read once the bell was opened');
 await d.click('.nt-item[data-nt^="backup:"]');await d.clock.runFor(600);expect(await d.evaluate(()=>location.hash)==='#settings-data'&&await d.isVisible('#set-backup [data-act="bk-dl"]'),'tapping it opens the backup page');
 await d.clock.fastForward(24*3600000);n=await L();expect(n.length===1&&n[0].today&&n[0].un,'the next day it comes again, unread');
 const [dl]=await Promise.all([d.waitForEvent('download'),d.click('#set-backup [data-act="bk-dl"]')]);await d.clock.runFor(800);expect(/backup/.test(dl.suggestedFilename())&&(await L()).length===0,'after the backup the notice goes');
