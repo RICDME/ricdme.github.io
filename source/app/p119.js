@@ -18,7 +18,7 @@
 const UNDO={snap:null,ix:{},last:null,restoring:false,queued:false,ms:8000};
 const UNDO_SKIP_META=new Set(["errs","uprefs","recent","vcf"]);
 const undoKey=r=>r.coll+"|"+r.id;
-const undoSkip=r=>r.coll==="audit"||(r.coll==="meta"&&UNDO_SKIP_META.has(r.id));
+const undoSkip=r=>r.coll==="audit"||UNDO_SKIP_META.has(r.coll)||(r.coll==="meta"&&UNDO_SKIP_META.has(r.id));
 function undoBuild(){if(!DB||typeof dbRows!=="function")return;const s={},ix={};try{dbRows().forEach(r=>{if(undoSkip(r))return;const k=undoKey(r);s[k]=sj(r.data);ix[k]=r.ord})}catch(e){return}UNDO.snap=s;UNDO.ix=ix}
 /* the changes since the copy: {key: {old (text or null), now (text or null), ix}} */
 function undoDiff(){const ch={},seen=new Set(),s=UNDO.snap;if(!s)return ch;

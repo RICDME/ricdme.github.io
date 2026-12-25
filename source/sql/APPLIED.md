@@ -30,5 +30,6 @@ Never run `00_reset.sql` or `02_pilot_setup.sql` on the live database: they are 
 | 24_ws_waitlist_expiry.sql | Workshops: a waiting list of 12 after the seats (unless "Close the form" is chosen); confirmation links end 2 days after they are sent | Yes (Dec 2026) |
 | 25_bio_machines.sql | Fingerprint attendance: a second machine (or more); each machine's last report shown in the app (bridge 1.6) | No |
 | 26_form_extra_answers.sql | Observership and PGT registration forms: answers to the questions the office adds to the form are saved with the application | No |
+| 27_backup_notice.sql | Phone notifications: when a full backup is due, Admins are told every day at 9 am until it is downloaded | No |
 
 When you add a script, add a row here and set it to "No" until the Director confirms he has run it.
