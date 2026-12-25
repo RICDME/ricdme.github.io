@@ -67,7 +67,7 @@ function vAccr(){const R=acRows(),can=!isViewer(),tab=AC_TABS.includes(UI.acTab)
   return`<section class="panel ac-card" data-acspec="${esc(sn.toLowerCase())}" ${q&&!sn.toLowerCase().includes(q)?"hidden":""}><div class="ac-h"><h3>${esc(sn)}</h3>${sp&&sp.title?`<span class="subt">${esc(sp.title)}</span>`:""}</div>
    <div class="ac-progs">${P.map(r=>acProgBox(r,can)).join("")}</div></section>`}).join(""):`<p class="empty panel">Nothing here.</p>`}
   <p class="empty panel" id="ac-none" ${specs.some(sn=>!q||sn.toLowerCase().includes(q))?"hidden":""}>No specialty matches the search.</p></div>
- ${noProg.length?`<p class="subt">No programme set for ${noProg.map(s=>esc(s.name)).join(", ")}. Add the programme durations in Settings → Specialties, or use "Add programme".</p>`:""}`}
+ ${noProg.length?`<p class="subt">No programme set for ${noProg.map(s=>esc(s.name)).join(", ")}. Add the programme durations in Settings → Specialties and rotations, or use "Add programme".</p>`:""}`}
 if(!document.getElementById("ac-css"))document.head.insertAdjacentHTML("beforeend",`<style id="ac-css">
 .ac-bar{display:grid;gap:10px;padding:12px}.ac-bar .chips{display:flex;flex-wrap:wrap;gap:6px}.ac-bar input{width:100%;min-width:0;box-sizing:border-box}
 .ac-list{display:grid;gap:12px;margin-top:12px}.ac-card{display:grid;gap:10px;padding:14px;min-width:0}.ac-card[hidden],#ac-none[hidden]{display:none}

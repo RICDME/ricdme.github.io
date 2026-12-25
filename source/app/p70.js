@@ -72,7 +72,7 @@ fxOverlay();
 /* ---------- 3. section buttons, Settings groups, menu groups, folds ---------- */
 document.addEventListener("click",e=>{if(!fxOn())return;
  if(e.target.closest(".secbar [data-sec]")){setTimeout(()=>fxStagger([...document.querySelectorAll("#main .panel[data-sec]:not(.sechide)")],{max:6,d:340}),0);return}
- const st=e.target.closest("main .st-tab");if(st){setTimeout(()=>{const g=document.querySelector(`main .st-grp[data-stgrp="${st.dataset.sttab}"]`);if(g)fxStagger([...g.querySelectorAll(":scope > .panel:not([hidden])")],{max:6,d:340})},0);return}
+ const st=e.target.closest("main [data-sttab]");if(st){setTimeout(()=>{const g=document.querySelector(`main .st-grp[data-stgrp="${st.dataset.sttab}"]`);if(g)fxStagger([...g.querySelectorAll(":scope > .panel:not([hidden]),:scope > .st-cards > .st-card")],{max:6,d:340})},0);return}
  const ng=e.target.closest("#nav .ngb");if(ng){const g=ng.dataset.ng;setTimeout(()=>{const b=document.querySelector(`#nav .ngb[data-ng="${CSS.escape(g)}"]`);if(!b||b.getAttribute("aria-expanded")!=="true")return;const L=[];let n=b.nextElementSibling;
   while(n&&!n.classList.contains("ng")&&!n.classList.contains("navprefs")){if(n.matches("a:not(.nvh)"))L.push(n);n=n.nextElementSibling}
   fxStagger(L,{kf:[{opacity:0,transform:"translateX(-8px)"},{opacity:1,transform:"none"}],d:280,step:22,max:20})},0)}});

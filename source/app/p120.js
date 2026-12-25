@@ -72,8 +72,8 @@ document.addEventListener("click",e=>{const b=e.target.closest('[data-act="obs-a
 const obsPaperP=(v)=>v&&v.paper&&v.paper.to?v.paper:null;
 /* attendance: days up to paper.to with no mark here are on the paper register (not absent); its totals are added */
 {const _s=rotStats;rotStats=function(v){const r=_s(v),pp=obsPaperP(v);if(!pp||!v.start||!(v.left||v.end))return r;
- const t=iso(TODAY),end=(v.left||v.end)<t?(v.left||v.end):t,att=v.att||{},off=rotOff();let work=0,nP=0,nL=0,nH=0,nA=0,pd=0;
- for(let d=P(v.start);iso(d)<=end;d.setDate(d.getDate()+1)){const ds=iso(d),m=att[ds]?.s,isOff=off.includes(d.getDay());
+ const t=iso(TODAY),end=(v.left||v.end)<t?(v.left||v.end):t,att=v.att||{};let work=0,nP=0,nL=0,nH=0,nA=0,pd=0;
+ for(let d=P(v.start);iso(d)<=end;d.setDate(d.getDate()+1)){const ds=iso(d),m=att[ds]?.s,isOff=rotIsOff(d);
   if(ds<=pp.to&&!m){if(!isOff)pd++;continue}
   if(m==="H"||(isOff&&m!=="P")){nH++;continue}work++;if(m==="P")nP++;else if(m==="L")nL++;else if(ds<t||m==="A")nA++}
  const p0=Math.max(0,+pp.P||0),a0=Math.max(0,+pp.A||0);work+=p0+a0;nP+=p0;nA+=a0;

@@ -1,6 +1,6 @@
 /* =====================================================================
    P86 · DUTY HOURS FOR PGT ATTENDANCE, AND THE WEEKLY REVIEW BY DUTY
-   - Duty hours (Settings → Fingerprint attendance), editable:
+   - Duty hours (Settings → Attendance), editable:
        Morning station 08:00–14:00 (the usual duty),
        Evening ER with morning station 08:00–21:00,
        Night ER with morning station 08:00–08:00 next day (post-call off),

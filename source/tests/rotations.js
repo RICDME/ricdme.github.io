@@ -60,7 +60,7 @@ await d.click('[data-act="tr-edit"]');await d.waitForTimeout(300);await d.click(
 expect(await d.evaluate(()=>(DB.trots||[]).length===0),'post-IMM rotation removed');
 await d.screenshot({path:OUT+'rotations-profile.png',fullPage:true});
 // 4. rotating trainees: attendance time
-await d.evaluate(()=>{location.hash='#settings'});await d.waitForTimeout(400);await d.click('main .st-tab[data-sttab="trainees"]');await d.waitForTimeout(200);
+await d.evaluate(()=>{location.hash='#settings'});await d.waitForTimeout(400);await d.click('main .st-tab[data-sttab="bio"]');await d.waitForTimeout(200);
 expect(/any time/.test(await d.textContent('#set-rotatt')),'Settings → Trainees: rotating trainees can mark at any time until a time is set');
 await d.click('#set-rotatt [data-act="rw-def"]');await d.waitForTimeout(300);await d.check('#sheetform [name="rwmode"][value="own"]');
 const later=await d.evaluate(()=>{const n=new Date(),h=(n.getHours()+2)%24,h2=(n.getHours()+3)%24,f=x=>String(x).padStart(2,'0')+':00';return h2>h?[f(h),f(h2)]:['00:00','00:01']});

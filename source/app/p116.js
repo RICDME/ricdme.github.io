@@ -19,7 +19,7 @@
 const TR={days:{},sig:"",busy:false,err:"",prog:"",allFrom:null,allDone:false,gen:0};
 const TR_CHUNK=60,TR_BACK=3*365;
 const trYest=()=>bioAdd(iso(TODAY),-1);
-function trSig(){return[(DB.bioduty||[]).length,(DB.bioex||[]).length,(DB.biorev||[]).filter(r=>r.applied).length,(DB.pgts||[]).length,(DB.leaves||[]).length,LIVE?"":(DB.bioLocal||[]).length,JSON.stringify((DB.settings.bio||{}).mc||{}),(DB.settings.bioHol||[]).length].join("|")}
+function trSig(){return[(DB.bioduty||[]).length,(DB.bioex||[]).length,(DB.biorev||[]).filter(r=>r.applied).length,(DB.pgts||[]).length,(DB.leaves||[]).length,LIVE?"":(DB.bioLocal||[]).length,JSON.stringify((DB.settings.bio||{}).mc||{}),JSON.stringify([DB.settings.bioHol||[],DB.settings.hols||[]])].join("|")}
 function trCheck(){const s=trSig();if(s!==TR.sig){TR.days={};TR.sig=s;TR.allFrom=null;TR.allDone=false;TR.gen++}}
 function trCfg(){if(!UI.trBy)UI.trBy="auto";const y=trYest();if(!UI.trT||UI.trT>y)UI.trT=y;if(!UI.trF)UI.trF=bioAdd(UI.trT,-29);if(UI.trF>UI.trT)UI.trF=UI.trT;
  if(UI.trAll&&TR.allDone&&TR.allFrom){UI.trF=TR.allFrom;UI.trT=y}return{f:UI.trF,t:UI.trT}}

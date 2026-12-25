@@ -1,22 +1,4 @@
 /* =====================================================================
-   V15 · update trainee contact details from the setup file
-   (for a database that was set up before the file carried them)
-   ===================================================================== */
-function contactImportPanel(){if(!isAdmin())return"";const miss=verified().filter(p=>!p.mobile).length;
- return`<div class="panel" id="set-import" style="display:grid;gap:10px"><h3 style="margin:0">Update trainee details from the data file</h3>
- <p class="subt" style="margin:0">Choose <b>dme-initial-data.json</b>. It fills in mobile, email, CNIC, PMDC number and father's name for trainees whose record is missing them. Nothing else is changed, and details already entered in the app are kept. ${miss} trainees have no mobile number at present.</p>
- <label class="f">Data file<input type="file" id="ci-file" accept=".json,application/json"></label><p class="status" id="ci-st"></p></div>`}
-document.addEventListener("change",async e=>{if(e.target.id!=="ci-file"||!e.target.files[0])return;const st=document.getElementById("ci-st");
- let j;try{j=JSON.parse(await e.target.files[0].text())}catch(x){st.textContent="That file could not be read.";st.className="status warn";return}
- const src=(j.seed&&j.seed.pgts)||j.pgts;if(!Array.isArray(src)){st.textContent="That is not the DME&T data file.";st.className="status warn";return}
- const F=["mobile","email","cnic","pmdc","father"];let people=0,fields=0;
- src.forEach(s=>{const p=DB.pgts.find(x=>x.id===s.id)||DB.pgts.find(x=>x.name.toLowerCase()===String(s.name||"").toLowerCase()&&x.spec===s.spec);if(!p)return;let n=0;
-  F.forEach(k=>{if(s[k]&&!p[k]){p[k]=s[k];n++}});if(n){people++;fields+=n}});
- e.target.value="";if(!people){st.textContent="Nothing to add: every trainee in the file already has these details.";st.className="status ok";return}
- log(`Contact details added from ${e.target.files?.[0]?.name||"the data file"}: ${people} trainees, ${fields} details`);
- const y=window.scrollY;render();window.scrollTo(0,y);const s2=document.getElementById("ci-st");if(s2){s2.textContent=`Added ${fields} details for ${people} trainees.`;s2.className="status ok"}});
-
-/* =====================================================================
    V16 · apply a trainee update file (e.g. the HR list, Nov 2026).
    A change is applied only when the app still holds the old value,
    so anything edited in the app since is never overwritten.
@@ -37,7 +19,7 @@ function updPanel(){if(!isAdmin())return"";const u=UI.upd;
   ${P.apply.length||P.clash.length?`<div class="tblwrap" style="max-height:340px;overflow:auto"><table><thead><tr><th>Name</th><th>Detail</th><th>Now</th><th>Will become</th><th>Reason</th></tr></thead><tbody>${P.apply.map(row).join("")}${P.clash.map(x=>row(x).replace("<tr>",'<tr style="opacity:.6">')).join("")}</tbody></table></div>`:""}
   ${P.add.map(a=>a.fac?`<p style="margin:0">New faculty: <b>${esc(facName(a.fac))}</b>, ${esc(a.fac.desig)}, ${esc(a.fac.spec)}.</p>`:`<p style="margin:0">New: <b>Dr. ${esc(a.pgt.name)}</b>, ${esc(a.pgt.spec)}. Added to <b>New registrations</b> for you to verify.</p>`).join("")}
   <div style="display:flex;gap:8px;flex-wrap:wrap">${P.apply.length||P.add.length?`<button class="btn primary" data-act="upd-go">Apply ${P.apply.length+P.add.length} updates</button>`:""}<button class="btn" data-act="upd-x">Close</button></div>`}
- return`<div class="panel" id="set-upd" style="display:grid;gap:10px"><h3 style="margin:0">Apply an update file (trainees or faculty)</h3>${body}</div>`}
+ return`<details class="panel st-rare" id="set-upd" ${u?"open":""}><summary>Apply an update file <span class="subt">rarely used: a file of corrections for trainees or faculty</span></summary><div style="display:grid;gap:10px;margin-top:10px">${body}</div></details>`}
 document.addEventListener("change",async e=>{if(e.target.id!=="upd-file"||!e.target.files[0])return;let j;
  try{j=JSON.parse(await e.target.files[0].text())}catch(x){toast("That file could not be read");return}
  if(j.kind==="dme-exam-results"){exrInit(j);e.target.value="";const y=window.scrollY;render();window.scrollTo(0,y);return}

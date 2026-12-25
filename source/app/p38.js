@@ -167,7 +167,7 @@ function navEditSheet(who){const me=meObj(),adm=isAdmin(),tgt=who?DB.staff.find(
  const hid=self?navHidden():(tgt.menuHide||[]),items=NAVG.filter(n=>asT(n[1])&&n[1]!=="overview");let g=null,rows="";
  items.forEach(([grp,k,l])=>{if(grp!==g){rows+=`<div class="lbl" style="font-weight:700;margin-top:8px">${esc(grp||"General")}</div>`;g=grp}rows+=`<label class="check2"><input type="checkbox" data-mh="${k}" ${hid.includes(k)?"":"checked"}> ${esc(l)}</label>`});
  openSheet(self?"Pages in my menu":`Menu for ${tgt.name}`,`${adm?`<label class="f">Menu for<select id="mh-who">${opt(DB.staff.map(s=>[s.name,s.name+(s.desig?" · "+s.desig:"")]),tgt.name)}</select></label>`:""}
-  <p class="subt" style="margin:0">Untick the pages ${self?"you don't use":tgt.name+" doesn't use"}. ${self?"They leave the menu but still open from links and Search.":"This is their starting menu; they can change it for themselves."} Access rights are set in Settings → DME&T team.</p>
+  <p class="subt" style="margin:0">Untick the pages ${self?"you don't use":tgt.name+" doesn't use"}. ${self?"They leave the menu but still open from links and Search.":"This is their starting menu; they can change it for themselves."} Access rights are set in Settings → Team and logins.</p>
   <div style="display:grid;gap:4px">${rows}</div>`,()=>{const off=[...document.querySelectorAll("#sheetform [data-mh]")].filter(c=>!c.checked).map(c=>c.dataset.mh);
   if(self){lsSet(navLocalK(),off);if(adm){me.menuHide=off}}else{tgt.menuHide=off;log(`Menu pages set for ${tgt.name}`)}toast("Menu updated");return true},"Save menu")}
 document.addEventListener("click",e=>{if(e.target.closest('[data-act="nav-edit"]')){e.preventDefault();navEditSheet()}});

@@ -6,7 +6,7 @@
       come from the specialty's rule, and can be set by hand for each PGT
       (the form opens filled in from the rule). A PGT can also be kept at
       RIC for the whole training (p.noRot), whatever the specialty rule.
-   2. Rotation rules: a table in Settings → Specialties and programmes
+   2. Rotation rules: a table in Settings → Specialties and rotations
       (rotates or not; FCPS years outside first; UHS years at RIC first,
       then years outside). Changing a rule moves every PGT whose dates
       were not set by hand. The return date now follows the rule
@@ -37,7 +37,7 @@ const preRot=p=>DB.rots.filter(r=>r.pid===p.id).sort((a,b)=>a.start<b.start?1:-1
 /* ---------- 1 and 3: the Rotations panel on the PGT's profile ---------- */
 function rotPanelHtml(p){const c=CUR.get(p.id)||cur(p),sp=specOf(p.spec)||{},can=!isViewer()&&p.reg!=="Pending",r=preRot(p),T=trOf(p.id);
  let pre;
- if(!sp.rotational)pre=`<p style="margin:0">None: ${esc(p.spec)} trains entirely at RIC <span class="subt">(rule in Settings → Specialties and programmes)</span>.</p>`;
+ if(!sp.rotational)pre=`<p style="margin:0">None: ${esc(p.spec)} trains entirely at RIC <span class="subt">(rule in Settings → Specialties and rotations)</span>.</p>`;
  else if(p.noRot)pre=`<p style="margin:0">None: kept at RIC for the whole training (set for this PGT).</p>${can?`<div class="actions" style="justify-content:flex-start"><button class="btn small" data-act="rr-norot" data-id="${p.id}" data-v="0">Follow the rotation rule again</button></div>`:""}`;
  else{const hand=!!(r&&(r.start||r.ret)),st=!c.rotStart?"":TODAY<P(c.rotStart)?"Not started":c.ret&&TODAY>=P(c.ret)?"Back at RIC":"On rotation";
   pre=`<dl class="kv"><dt>Where</dt><dd>${esc(r&&r.site?siteName(r.site):"Not recorded")}</dd><dt>Dates</dt><dd>${fd(c.rotStart)} – ${fd(c.preRet||c.ret)} ${hand?'<span class="pill p-pause">Set by hand</span>':'<span class="pill p-done">From the rule</span>'}</dd>${st?`<dt>Now</dt><dd>${st}</dd>`:""}</dl>
@@ -88,14 +88,15 @@ document.addEventListener("click",e=>{const b=e.target.closest('[data-act="tr-ad
  if(a==="rr-norot"){const p=DB.pgts.find(x=>x.id===b.dataset.id);if(!p)return;if(b.dataset.v==="1")p.noRot=true;else delete p.noRot;
   log(`Dr. ${p.name}: ${p.noRot?"kept at RIC for the whole training (no pre-IMM rotation)":"follows the rotation rule again"}`,"pgt-"+p.id);persist();render();toast("Saved")}});
 /* ---------- 2. rotation rules in Settings ---------- */
-const RR_F=[[0,"FCPS: years outside RIC first","then the rest of the training at RIC"],[2,"UHS: years at RIC first",""],[3,"UHS: then years outside RIC","then the rest at RIC"]];
-function rotRulesPanel(){const S=DB.specs.filter(s=>s.active&&s.teaching),can=isAdmin();
+const RR_F=[[0,"FCPS: years outside RIC first",""],[2,"UHS: years at RIC first",""],[3,"UHS: then years outside RIC",""]];
+function rotRulesPanel(){const A=DB.specs.filter(s=>s.active&&s.teaching),S=A.filter(s=>s.rotational),N=A.filter(s=>!s.rotational),can=isAdmin();
  return`<div class="panel" id="set-rotrules" style="display:grid;gap:10px"><h3 style="margin:0">Rotation rules (pre-IMM)</h3>
- <p class="subt" style="margin:0">Where PGTs spend their first years, before the IMM exam. The dates on each PGT's profile are worked out from these, unless set by hand for that PGT. Changing a rule moves the dates of every PGT that follows it.</p>
+ <p class="subt" style="margin:0">Where PGTs spend their first years, before the IMM exam. The dates on each PGT's profile are worked out from these, unless set by hand for that PGT; the rest of the training is at RIC. Changing a rule moves the dates of every PGT that follows it.</p>
  <div class="tblwrap"><table class="rr-tbl"><thead><tr><th>Specialty</th><th>Rotates</th>${RR_F.map(([i,l,h])=>`<th>${esc(l)}${h?`<div class="subt">${esc(h)}</div>`:""}</th>`).join("")}</tr></thead><tbody>
  ${S.map(s=>{const r=s.rule||[2,3,.5,1.5,3],hasF=s.dur&&s.dur.FCPS,hasU=s.dur&&(s.dur["UHS (MS)"]||s.dur["UHS (MD)"]);
   return`<tr><td><b>${esc(s.name)}</b></td><td><input type="checkbox" data-rrspec="${esc(s.name)}" data-rr="rot" ${s.rotational?"checked":""} ${can?"":"disabled"} aria-label="${esc(s.name)} rotates"></td>
-   ${RR_F.map(([i,l])=>{const off=!s.rotational||(i===0?!hasF:!hasU);return`<td><input type="number" min="0" max="5" step="0.5" style="width:76px" data-rrspec="${esc(s.name)}" data-rr="${i}" value="${r[i]??""}" ${can&&!off?"":"disabled"} aria-label="${esc(s.name)}: ${esc(l)}">${off?`<div class="subt">${!s.rotational?"at RIC":"not offered"}</div>`:""}</td>`}).join("")}</tr>`}).join("")}</tbody></table></div>
+   ${RR_F.map(([i,l])=>{const off=!s.rotational||(i===0?!hasF:!hasU);return`<td><input type="number" min="0" max="5" step="0.5" style="width:76px" data-rrspec="${esc(s.name)}" data-rr="${i}" value="${r[i]??""}" ${can&&!off?"":"disabled"} aria-label="${esc(s.name)}: ${esc(l)}">${off?`<div class="subt">not offered</div>`:""}</td>`}).join("")}</tr>`}).join("")||`<tr><td colspan="5" class="subt">No specialty rotates outside RIC.</td></tr>`}</tbody></table></div>
+ ${N.length?`<div class="rr-stay"><b>Whole training at RIC</b>${can?` <span class="subt">tick one if its PGTs start to rotate</span>`:""}<div class="chips">${N.map(s=>`<label class="chip"><input type="checkbox" data-rrspec="${esc(s.name)}" data-rr="rot" ${can?"":"disabled"} aria-label="${esc(s.name)} rotates"> ${esc(s.name)}</label>`).join("")}</div></div>`:""}
  ${can?"":`<p class="subt" style="margin:0">Only an Admin can change the rules.</p>`}</div>`}
 document.addEventListener("change",e=>{const t=e.target;if(!t.dataset||!t.dataset.rr||!DB||!isAdmin())return;const s=specOf(t.dataset.rrspec);if(!s)return;
  if(t.dataset.rr==="rot"){s.rotational=t.checked;log(`Rotation rule: ${s.name} ${s.rotational?"rotates":"trains entirely at RIC"}`)}

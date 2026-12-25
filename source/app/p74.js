@@ -20,7 +20,8 @@
 if(typeof ARR_COLLS!=="undefined"&&!ARR_COLLS.includes("bioex"))ARR_COLLS.push("bioex");
 const BIO_DEF={start:"08:00",grace:15,min:6,off:[0],day:"05:00"};
 const bioCfg=()=>({...BIO_DEF,...((DB.settings&&DB.settings.bio)||{})});
-const bioHol=()=>(DB.settings&&DB.settings.bioHol)||[];
+/* every day off for everyone: days marked here and the public holidays list (p124) */
+const bioHol=()=>holDays();
 const bioEx=()=>{if(!DB.bioex)DB.bioex=[];return DB.bioex};
 const BIO_EXW=["Forgot to punch","Machine not working","Official duty (exam, workshop, meeting)","Post-call / night duty","Other"];
 const bioAdd=(d,n)=>{const x=P(d);x.setDate(x.getDate()+n);return iso(x)};
@@ -73,7 +74,7 @@ UI.bioD=UI.bioD||iso(TODAY);UI.bioView=UI.bioView||"day";UI.bioF=UI.bioF||"All";
 function bioBridgeLine(){if(!LIVE)return`<div class="flag info" style="margin:0">Prototype: punches come from a machine file you upload here. In the live app the office computer sends them by itself.</div>`;
  const s=BIO.st;if(!s){bioStatus();return""}if(s.error)return`<div class="flag" style="margin:0">Fingerprint attendance is not set up in the database yet: run <b>12_biometric.sql</b> in Supabase.</div>`;
  const k=(s.keys||[]).filter(x=>!x.off),seen=k.map(x=>x.seen).filter(Boolean).sort().pop();
- if(!k.length)return`<div class="flag" style="margin:0">The office computer is not set up to send punches yet. ${isAdmin()?`<a href="#settings" data-bio-set="1">Set it up in Settings → Biometric attendance</a>.`:"Ask an Admin to set it up in Settings → Biometric attendance."}</div>`;
+ if(!k.length)return`<div class="flag" style="margin:0">The office computer is not set up to send punches yet. ${isAdmin()?`<a href="#settings" data-bio-set="1">Set it up in Settings → Attendance</a>.`:"Ask an Admin to set it up in Settings → Attendance."}</div>`;
  const ago=seen?Math.round((Date.now()-Date.parse(seen))/60000):null,old=ago==null||ago>30;
  return`<div class="flag ${old?"":"ok"}" style="margin:0;${old?"":"background:var(--ok-soft);color:var(--ok)"}">${seen?`Machine last sent punches ${ago<1?"just now":ago<60?ago+" min ago":fdt(seen)}`:"The office computer has not sent anything yet"} · ${(s.today||0)} punches today.${old?" Check that the office computer is on and the bridge window is open.":""}</div>`}
 function vBio(){const can=!isViewer(),cfg=bioCfg();
@@ -91,7 +92,7 @@ function bioDayHtml(){const D=UI.bioD;if(!bioHave(D,D))return`<div class="panel"
  const show=R.filter(r=>F==="All"||(F==="Not on duty"?!!r.why:F==="Present"?(r.st==="Present"||r.st==="Late"):r.st===F)).sort((a,b)=>(a.why?1:0)-(b.why?1:0)||specIdx(a.p.spec)-specIdx(b.p.spec)||a.p.name.localeCompare(b.p.name));
  const off=bioHol().includes(D)?"Holiday":bioCfg().off.includes(P(D).getDay())?"Weekly off":"";
  return`${BIO.err?`<div class="flag">${esc(BIO.err)}</div>`:""}
- <div class="panel" style="display:grid;gap:10px"><div class="head"><h3 style="margin:0">${P(D).toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}${off?` · <span class="pill p-done">${off}</span>`:""}</h3>${can?`<button class="btn small" data-act="bio-hol">${bioHol().includes(D)?"Not a holiday":"Mark as holiday"}</button>`:""}</div>
+ <div class="panel" style="display:grid;gap:10px"><div class="head"><h3 style="margin:0">${P(D).toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}${off?` · <span class="pill p-done">${off==="Holiday"?esc(holLabel(D)):off}</span>`:""}</h3>${can?`<button class="btn small" data-act="bio-hol">${bioHol().includes(D)?"Not a holiday":"Mark as holiday"}</button>`:""}</div>
   <div class="chips">${["All",...KS].map(k=>`<button class="chip" data-biof="${k}" aria-pressed="${F===k}">${k}${k==="All"?"":`<span class="c">${cnt(k)}</span>`}</button>`).join("")}</div>
   <div class="tblwrap"><table><thead><tr><th>No.</th><th>PGT</th><th>In</th><th>Out</th><th class="num">Hours</th><th>Status</th>${can?"<th></th>":""}</tr></thead><tbody>
   ${show.map(r=>`<tr><td class="code">${esc(r.no||"—")}</td><td><a href="#pgt-${r.p.id}">Dr. ${esc(r.p.name)}</a><div class="subt">${esc(r.p.spec)} · ${esc(r.p.program||"")}</div></td><td>${bioHM(r.first)||"—"}</td><td>${bioHM(r.last)||"—"}</td><td class="num">${r.hrs!=null?r.hrs:"—"}</td>
@@ -124,7 +125,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-bioview],[
  if(isViewer())return;
  if(a==="bio-ex"){const p=DB.pgts.find(x=>x.id===t.dataset.id);if(p)sheetBioEx(p,UI.bioD);return}
  if(a==="bio-unex"){const D=UI.bioD;DB.bioex=bioEx().filter(x=>!(x.pid===t.dataset.id&&x.date===D));const p=DB.pgts.find(x=>x.id===t.dataset.id);log(`Attendance: excuse removed for Dr. ${p?p.name:"?"} on ${fd(D)}`,"bio");persist();render();return}
- if(a==="bio-hol"){const D=UI.bioD,h=bioHol().slice(),i=h.indexOf(D);if(i<0)h.push(D);else h.splice(i,1);DB.settings.bioHol=h.sort();log(`Attendance: ${fd(D)} ${i<0?"marked as a holiday":"is not a holiday"}`,"bio");persist();render();return}
+ if(a==="bio-hol"){holToggle(UI.bioD);return}
  if(a==="bio-link")return sheetBioLink(t.dataset.u,t.dataset.n)});
 document.addEventListener("change",e=>{const t=e.target;if(!DB)return;
  if(t.id==="bio-d"&&t.value){UI.bioD=t.value;render()}else if(t.id==="bio-m"&&t.value){UI.bioM=t.value;render()}else if(t.id==="bio-sp"){UI.bioSp=t.value;render()}
@@ -188,7 +189,7 @@ document.addEventListener("click",e=>{const w=e.target.closest("[data-bio-who]")
  openSheet(`Machine number · Dr. ${p.name}`,`<label class="f">Machine number <span class="h">the User ID on the fingerprint machine</span><input name="no" value="${esc(p.bioNo??"")}" inputmode="numeric"></label>`,()=>{const v=fv("no");if(v&&!/^[0-9]{1,9}$/.test(v))return fail("Numbers only.");
   const o=v&&DB.pgts.find(x=>x!==p&&String(x.bioNo||"")===v);if(o)return fail(`Number ${v} already belongs to Dr. ${o.name}.`);if(v)p.bioNo=v;else delete p.bioNo;log(`Attendance: machine number for Dr. ${p.name}: ${v||"removed"}`,"pgt-"+p.id);toast("Saved");return true})});
 
-/* ---------- Settings → Biometric attendance ---------- */
+/* ---------- Settings → Attendance ---------- */
 UI.bioNewKey=UI.bioNewKey||null;
 function bioSetPanel(){const c=bioCfg(),can=!isViewer(),adm=isAdmin(),D=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],s=BIO.st;if(LIVE&&!s)bioStatus();
  const keys=s&&!s.error?(s.keys||[]):[];

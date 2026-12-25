@@ -1,5 +1,5 @@
 /* ---------- Staff and others: are they on the machine yet? (p88; no new SQL) ----------
-   Settings → Fingerprint attendance → Staff and others on the machine shows, for each person, whether their number
+   Settings → Attendance → Staff and others on the machine shows, for each person, whether their number
    is on the machine now (from the machine's list of people the office computer sends: BIO.users) and a line on
    what the office computer last did with names (when it last checked, names waiting, the reason names could not
    be put on the machine, numbers the machine refused; bridge 1.2 reports these in its info: nameerr, refused). */

@@ -31,7 +31,7 @@ const {chromium}=require('playwright');
    const mk=cors=>http.createServer((q,s)=>{if(cors){s.setHeader('access-control-allow-origin','*');s.setHeader('access-control-allow-headers','authorization, x-client-info, apikey, content-type')}if(q.method==='OPTIONS'){s.statusCode=cors?200:404;return s.end()}s.setHeader('content-type','application/json');s.end('{"sent":0,"failed":0}')});
    const oldF=mk(false),newF=mk(true);await new Promise(r=>oldF.listen(0,'127.0.0.1',r));await new Promise(r=>newF.listen(0,'127.0.0.1',r));
    await d.evaluate(u=>{SUPA.url=u},`http://127.0.0.1:${oldF.address().port}`);
-   await d.click('[data-act="ps-check"]');await d.waitForTimeout(1200);const oc=await d.textContent('#ps-check-out');expect(/older code/.test(oc),'Check the function: older code is named, not "could not reach": '+oc.slice(0,60));
+   await d.click('#set-pushsetup > summary');await d.waitForTimeout(200);await d.click('[data-act="ps-check"]');await d.waitForTimeout(1200);const oc=await d.textContent('#ps-check-out');expect(/older code/.test(oc),'Check the function: older code is named, not "could not reach": '+oc.slice(0,60));
    await d.evaluate(u=>{SUPA.url=u},`http://127.0.0.1:${newF.address().port}`);
    await d.click('[data-act="ps-check"]');await d.waitForTimeout(1200);expect(/Working/.test(await d.textContent('#ps-check-out')),'Check the function: the new code says Working');oldF.close();newF.close()}
   await ctx.close()}
