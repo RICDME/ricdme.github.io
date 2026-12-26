@@ -248,7 +248,7 @@ function facCur(f){
  return{pgts:ps,n:ps.length,ncpsp:ps.filter(p=>p.program==="FCPS").length,nuhs:ps.filter(p=>p.program!=="FCPS").length,cr,
   pmdc:st(cr[CRED[0]],1),cpsp:st(cr[CRED[1]]),uhs:st(cr[CRED[2]]),type:f.cpsp&&f.uhs?"CPSP & UHS":f.cpsp?"CPSP":f.uhs?"UHS":"—"}}
 const credPill=s=>`<span class="pill ${s==="Registered"||s==="Certified"?"p-ric":s==="Expiring Soon"?"p-pause":s==="Expired"?"p-bad":"p-done"}">${s}</span>`;
-const phasePill=c=>{const L=c.leave&&c.active;return`<span class="pill p-${L?"leave":c.pk}">${L?"On leave · "+esc(c.leave.type):esc(c.phase)}${c.rotSite&&!L?" · "+c.rotSite:""}</span>`};
+const phasePill=c=>{const L=c.leave&&c.active;return`<span class="pill p-${L?"leave":c.pk}">${L?"On leave · "+esc(c.leave.type):esc(c.phase)}${c.rotSite&&!L&&!String(c.phase).includes(c.rotSite)?" · "+esc(c.rotSite):""}</span>`};
 const dayCell=(n,red,amb)=>n==null?"—":`<span class="days ${n<=red?"d-red":n<=amb?"d-amb":""}">${n}</span>`;
 const pgtName=p=>`Dr. ${esc(p.name)}`;
 

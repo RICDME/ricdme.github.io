@@ -56,7 +56,7 @@ function vTask(){const t=visibleTasks().find(x=>x.id===route.id);if(!t)return`<d
   <h2 style="margin-top:6px">${esc(t.title)}</h2><div class="meta"><span>Assigned to <b>${esc(t.assignee)}</b></span><span>by ${esc(t.by)} on ${fd(t.created)}</span><span>${dueTxt(t)}</span></div></div>
   <div class="actions"><button class="btn" data-act="t-edit">Edit</button><button class="btn danger" data-act="t-del">Delete</button></div></div>
   ${t.details?`<p style="margin:0;max-width:70ch">${esc(t.details)}</p>`:""}
-  ${t.link?`<div><a class="btn small" href="#${t.link}">Open ${esc(linkLabel(t.link))}</a></div>`:""}
+  ${t.link?`<div><a class="btn small" style="white-space:normal;max-width:100%" href="#${t.link}">Open ${esc(linkLabel(t.link))}</a></div>`:""}
   <div class="seg" role="group" aria-label="Status">${T_STATUS.map(s=>`<button class="chip" data-tstatus="${s}" aria-pressed="${t.status===s}">${s}</button>`).join("")}</div></div>
  <div class="cols two">
   <div class="panel" style="display:grid;gap:12px"><h3 style="margin:0">Progress · ${p}%</h3>${progBar(p)}

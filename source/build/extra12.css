@@ -223,3 +223,8 @@ body.solo:has(#loginf){background:radial-gradient(760px 420px at 88% 0,rgba(214,
 @media(max-width:700px){.hd{column-gap:12px}.hd-ic{width:40px;height:40px;border-radius:12px}.hd-ic svg{width:20px;height:20px}}
 
 @media print{body{background:#fff}.head.hero{color:#000;background:none;box-shadow:none;padding:0}.hero h2,.hero p{color:#000}.hero-ecg,.kpi .ki,.hd-ic{display:none}.hd{display:block}.panel:has(>.prof){background:none}.pav[data-ini]::before{display:none!important}.panel,.kpi,.ocard,.acard,.upi{box-shadow:none}}
+/* a long label goes on to a second line instead of stretching the page (in tables it stays on one line; they scroll) */
+.pill{white-space:normal;max-width:100%;flex-shrink:0;border-radius:14px;text-align:left}.pill::before{flex:none}
+td .pill{white-space:nowrap;max-width:none}
+/* post-IMM rotations on a phone: place, dates, state and Edit without scrolling sideways */
+@media(max-width:700px){.tr-tbl thead{display:none}.tr-tbl tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}.tr-tbl tr:last-child{border-bottom:0}.tr-tbl td{display:block;padding:0;border:0;white-space:normal}.tr-tbl td:nth-child(2){grid-row:2}.tr-tbl td:nth-child(3){grid-row:1;grid-column:2}.tr-tbl td:nth-child(4){grid-row:2;grid-column:2;justify-self:end}}

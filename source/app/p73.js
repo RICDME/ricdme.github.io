@@ -24,7 +24,8 @@ if(typeof ARR_COLLS!=="undefined"&&!ARR_COLLS.includes("trots"))ARR_COLLS.push("
 const trList=()=>{if(!DB.trots)DB.trots=[];return DB.trots};
 const trOf=pid=>trList().filter(r=>r.pid===pid).sort((a,b)=>a.start<b.start?-1:1);
 const trState=r=>{const t=iso(TODAY);return r.start>t?"Upcoming":r.end&&r.end<t?"Done":"Current"};
-const trWhere=r=>r.out?[r.place,r.dept].filter(Boolean).join(", "):`RIC${r.dept?", "+r.dept:""}`;
+/* the hospital is not said twice when the department box already names it */
+const trWhere=r=>r.out?(r.place&&r.dept&&r.dept.toLowerCase().includes(r.place.toLowerCase())?r.dept:[r.place,r.dept].filter(Boolean).join(", ")):`RIC${r.dept?", "+r.dept:""}`;
 const siteName=s=>((DB.sites||[]).find(x=>x.short===s)||{name:s||"—"}).name;
 const preRot=p=>DB.rots.filter(r=>r.pid===p.id).sort((a,b)=>a.start<b.start?1:-1)[0]||null;
 
@@ -46,7 +47,7 @@ function rotPanelHtml(p){const c=CUR.get(p.id)||cur(p),sp=specOf(p.spec)||{},can
  return`<div class="panel" id="pgt-rots" style="display:grid;gap:12px"><h3 style="margin:0">Rotations</h3>
   <div style="display:grid;gap:6px"><b>Pre-IMM rotation</b><span class="subt" style="margin-top:-4px">The first years of training, before the IMM exam</span>${pre}</div>
   <div style="display:grid;gap:6px"><b>Post-IMM rotations</b><span class="subt" style="margin-top:-4px">After coming back to RIC: other departments within RIC, or outside (e.g. thoracic surgery at CMH)</span>
-   ${T.length?`<div class="tblwrap"><table><thead><tr><th>Where</th><th>Dates</th><th>Now</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="subt" style="margin:0">None recorded.</p>`}
+   ${T.length?`<div class="tblwrap"><table class="tr-tbl"><thead><tr><th>Where</th><th>Dates</th><th>Now</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="subt" style="margin:0">None recorded.</p>`}
    ${can?`<div class="actions" style="justify-content:flex-start"><button class="btn small primary" data-act="tr-add" data-id="${p.id}">Add post-IMM rotation</button></div>`:""}</div></div>`}
 {const _v=vPgt;vPgt=function(){let h=_v();const p=DB.pgts.find(x=>x.id===route.id);if(!p||h.includes('id="pgt-rots"'))return h;
  h=h.replace("<dt>Rotation</dt>","<dt>Pre-IMM rotation</dt>").replace('data-act="rot" data-id="'+p.id+'">Add rotation</button>','data-act="rot" data-id="'+p.id+'">Rotation dates</button>');

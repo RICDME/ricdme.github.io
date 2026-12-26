@@ -1058,7 +1058,7 @@ function facCur(f){
  return{pgts:ps,n:ps.length,ncpsp:ps.filter(p=>p.program==="FCPS").length,nuhs:ps.filter(p=>p.program!=="FCPS").length,cr,
   pmdc:st(cr[CRED[0]],1),cpsp:st(cr[CRED[1]]),uhs:st(cr[CRED[2]]),type:f.cpsp&&f.uhs?"CPSP & UHS":f.cpsp?"CPSP":f.uhs?"UHS":"—"}}
 const credPill=s=>`<span class="pill ${s==="Registered"||s==="Certified"?"p-ric":s==="Expiring Soon"?"p-pause":s==="Expired"?"p-bad":"p-done"}">${s}</span>`;
-const phasePill=c=>{const L=c.leave&&c.active;return`<span class="pill p-${L?"leave":c.pk}">${L?"On leave · "+esc(c.leave.type):esc(c.phase)}${c.rotSite&&!L?" · "+c.rotSite:""}</span>`};
+const phasePill=c=>{const L=c.leave&&c.active;return`<span class="pill p-${L?"leave":c.pk}">${L?"On leave · "+esc(c.leave.type):esc(c.phase)}${c.rotSite&&!L&&!String(c.phase).includes(c.rotSite)?" · "+esc(c.rotSite):""}</span>`};
 const dayCell=(n,red,amb)=>n==null?"—":`<span class="days ${n<=red?"d-red":n<=amb?"d-amb":""}">${n}</span>`;
 const pgtName=p=>p&&p.guest?`<span>${esc(candName(p))}</span> <span class="pill p-rot">not a PGT</span>`:`<span class="pn" data-pid="${p.id}" tabindex="0">Dr. ${esc(p.name)}</span>`;
 
@@ -1779,7 +1779,7 @@ function vTask(){const t=visibleTasks().find(x=>x.id===route.id);if(!t)return`<d
   <h2 style="margin-top:6px">${esc(t.title)}</h2><div class="meta"><span>Assigned to <b>${esc(t.assignee)}</b></span><span>by ${esc(t.by)} on ${fd(t.created)}</span><span>${dueTxt(t)}</span></div></div>
   <div class="actions"><button class="btn" data-act="t-edit">Edit</button><button class="btn danger" data-act="t-del">Delete</button></div></div>
   ${t.details?`<p style="margin:0;max-width:70ch">${esc(t.details)}</p>`:""}
-  ${t.link?`<div><a class="btn small" href="#${t.link}">Open ${esc(linkLabel(t.link))}</a></div>`:""}
+  ${t.link?`<div><a class="btn small" style="white-space:normal;max-width:100%" href="#${t.link}">Open ${esc(linkLabel(t.link))}</a></div>`:""}
   <div class="seg" role="group" aria-label="Status">${T_STATUS.map(s=>`<button class="chip" data-tstatus="${s}" aria-pressed="${t.status===s}">${s}</button>`).join("")}</div></div>
  <div class="cols two">
   <div class="panel" style="display:grid;gap:12px"><h3 style="margin:0">Progress · ${p}%</h3>${progBar(p)}
@@ -7683,7 +7683,7 @@ setInterval(dayCheck,60000);document.addEventListener("visibilitychange",()=>{if
 {const _c=closeSheet;closeSheet=function(){_c();if(UI.dayStale){UI.dayStale=0;setTimeout(render,0)}}}
 
 /* 3 · new version available */
-const APP_BUILD="2febbb52ab8f";
+const APP_BUILD="43dc46835cae";
 let VER={seen:0,shown:0};
 function verCheck(force){if(typeof LIVE==="undefined"||!LIVE||APP_BUILD.indexOf("_")===0||VER.shown)return;const t=Date.now();if(!force&&t-VER.seen<10*60000)return;VER.seen=t;
  fetch("index.html?vc="+t,{cache:"no-store"}).then(r=>r.ok?r.text():"").then(h=>{const m=h.match(/const APP_BUILD="([0-9a-f]{8,})"/);if(m&&m[1]!==APP_BUILD)verNew()}).catch(()=>{})}
@@ -9129,7 +9129,8 @@ if(typeof ARR_COLLS!=="undefined"&&!ARR_COLLS.includes("trots"))ARR_COLLS.push("
 const trList=()=>{if(!DB.trots)DB.trots=[];return DB.trots};
 const trOf=pid=>trList().filter(r=>r.pid===pid).sort((a,b)=>a.start<b.start?-1:1);
 const trState=r=>{const t=iso(TODAY);return r.start>t?"Upcoming":r.end&&r.end<t?"Done":"Current"};
-const trWhere=r=>r.out?[r.place,r.dept].filter(Boolean).join(", "):`RIC${r.dept?", "+r.dept:""}`;
+/* the hospital is not said twice when the department box already names it */
+const trWhere=r=>r.out?(r.place&&r.dept&&r.dept.toLowerCase().includes(r.place.toLowerCase())?r.dept:[r.place,r.dept].filter(Boolean).join(", ")):`RIC${r.dept?", "+r.dept:""}`;
 const siteName=s=>((DB.sites||[]).find(x=>x.short===s)||{name:s||"—"}).name;
 const preRot=p=>DB.rots.filter(r=>r.pid===p.id).sort((a,b)=>a.start<b.start?1:-1)[0]||null;
 
@@ -9151,7 +9152,7 @@ function rotPanelHtml(p){const c=CUR.get(p.id)||cur(p),sp=specOf(p.spec)||{},can
  return`<div class="panel" id="pgt-rots" style="display:grid;gap:12px"><h3 style="margin:0">Rotations</h3>
   <div style="display:grid;gap:6px"><b>Pre-IMM rotation</b><span class="subt" style="margin-top:-4px">The first years of training, before the IMM exam</span>${pre}</div>
   <div style="display:grid;gap:6px"><b>Post-IMM rotations</b><span class="subt" style="margin-top:-4px">After coming back to RIC: other departments within RIC, or outside (e.g. thoracic surgery at CMH)</span>
-   ${T.length?`<div class="tblwrap"><table><thead><tr><th>Where</th><th>Dates</th><th>Now</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="subt" style="margin:0">None recorded.</p>`}
+   ${T.length?`<div class="tblwrap"><table class="tr-tbl"><thead><tr><th>Where</th><th>Dates</th><th>Now</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="subt" style="margin:0">None recorded.</p>`}
    ${can?`<div class="actions" style="justify-content:flex-start"><button class="btn small primary" data-act="tr-add" data-id="${p.id}">Add post-IMM rotation</button></div>`:""}</div></div>`}
 {const _v=vPgt;vPgt=function(){let h=_v();const p=DB.pgts.find(x=>x.id===route.id);if(!p||h.includes('id="pgt-rots"'))return h;
  h=h.replace("<dt>Rotation</dt>","<dt>Pre-IMM rotation</dt>").replace('data-act="rot" data-id="'+p.id+'">Add rotation</button>','data-act="rot" data-id="'+p.id+'">Rotation dates</button>');
@@ -15653,6 +15654,11 @@ body.solo:has(#loginf){background:radial-gradient(760px 420px at 88% 0,rgba(214,
 @media(max-width:700px){.hd{column-gap:12px}.hd-ic{width:40px;height:40px;border-radius:12px}.hd-ic svg{width:20px;height:20px}}
 
 @media print{body{background:#fff}.head.hero{color:#000;background:none;box-shadow:none;padding:0}.hero h2,.hero p{color:#000}.hero-ecg,.kpi .ki,.hd-ic{display:none}.hd{display:block}.panel:has(>.prof){background:none}.pav[data-ini]::before{display:none!important}.panel,.kpi,.ocard,.acard,.upi{box-shadow:none}}
+/* a long label goes on to a second line instead of stretching the page (in tables it stays on one line; they scroll) */
+.pill{white-space:normal;max-width:100%;flex-shrink:0;border-radius:14px;text-align:left}.pill::before{flex:none}
+td .pill{white-space:nowrap;max-width:none}
+/* post-IMM rotations on a phone: place, dates, state and Edit without scrolling sideways */
+@media(max-width:700px){.tr-tbl thead{display:none}.tr-tbl tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}.tr-tbl tr:last-child{border-bottom:0}.tr-tbl td{display:block;padding:0;border:0;white-space:normal}.tr-tbl td:nth-child(2){grid-row:2}.tr-tbl td:nth-child(3){grid-row:1;grid-column:2}.tr-tbl td:nth-child(4){grid-row:2;grid-column:2;justify-self:end}}
 </style>`);
 
 /* =====================================================================
