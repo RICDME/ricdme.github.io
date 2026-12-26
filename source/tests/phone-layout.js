@@ -24,4 +24,13 @@ if(x){await d.evaluate(x=>{location.hash='#exam-'+x},x);await d.waitForTimeout(3
  await d.evaluate(()=>document.querySelectorAll('main details.exres').forEach(z=>z.open=true));await d.waitForTimeout(100);
  const r=await d.evaluate(()=>{scrollTo(0,0);const e=document.querySelector('main details.exres');if(!e)return null;const w=e.querySelector('.tblwrap'),p=e.closest('.panel');return{fits:p.getBoundingClientRect().right<=innerWidth&&document.documentElement.scrollWidth<=innerWidth,scrolls:w.scrollWidth>w.clientWidth}});
  expect(r&&r.fits&&r.scrolls,'exam marks: the box fits the screen and the table scrolls inside it '+JSON.stringify(r))}
+// long names (a hospital with its department, a workshop title) go on to a second line instead of stretching the page (Dec 2026)
+const ids=await d.evaluate(()=>{const L=' Nuclear Medicine and Molecular Imaging Department, Combined Military Hospital',a=new Date(TODAY),z=new Date(TODAY);a.setDate(a.getDate()-20);z.setDate(z.getDate()+30);const V=DB.pgts.filter(p=>p.reg==='Verified'&&CUR.get(p.id)&&CUR.get(p.id).active&&!CUR.get(p.id).leave).slice(0,2);
+ DB.trots=[{id:'TL1',pid:V[0].id,out:true,place:'Test Hospital',dept:'Test Hospital, Nuclear Medicine Department',start:iso(a),end:iso(z)},{id:'TL2',pid:V[1].id,out:true,place:'Test Hospital'+L,dept:'<i>Unit</i>'+L,start:iso(a),end:iso(z)}];
+ const w=DB.workshops[0];w.title+=L;const t={...DB.tasks[0],id:'TLONG',title:'Task'+L,link:'ws-'+w.id};DB.tasks.push(t);const o=[];DB.leaves.push({id:'LL1',pid:V[0].id,type:'Casual',start:'2020-01-01',end:'2020-01-02'});persist();return['pgt-'+V[0].id,'pgt-'+V[1].id,'task-TLONG','ws-'+w.id]});
+const lb=[];for(const r of ids){await d.evaluate(r=>{location.hash='#'+r},r);await d.waitForTimeout(400);const w=await d.evaluate(()=>document.documentElement.scrollWidth);if(w>391)lb.push(r+' ('+w+' px)')}
+expect(!lb.length,'long names do not stretch the page'+(lb.length?': '+lb.join('; '):''));
+await d.evaluate(r=>{location.hash='#'+r},ids[0]);await d.waitForTimeout(400);
+const pl=await d.evaluate(()=>{const p=document.querySelector('main .prof .pill.p-rot, main .who .pill.p-rot'),T=document.querySelector('.tr-tbl'),q=p.getBoundingClientRect();return{t:p.textContent,in:q.right<=p.closest('.panel').getBoundingClientRect().right,tbl:T.closest('.tblwrap').scrollWidth<=T.closest('.tblwrap').clientWidth+1}});
+expect((pl.t.match(/Test Hospital/g)||[]).length===1&&pl.in,'the hospital is named once in the status label, and the label stays in its box: '+pl.t);expect(pl.tbl,'post-IMM rotations fit the phone without scrolling sideways');
 await b.close()})();
