@@ -1,6 +1,6 @@
 /* =====================================================================
    P126 · VIEW-ONLY LINK FOR THE MEDICAL SUPERINTENDENT (sql/28_ms_link.sql)
-   - An Admin makes the link: PGT attendance → "Link for the MS"
+   - An Admin makes the link: PGT attendance → More → "Link for the MS"
      (ms-links, sheetMsLinks), also Settings → Attendance (#set-mslink):
      copy, send on WhatsApp, open, when it was last opened, switch off.
    - `?ms=<key>` opens without signing in (msPublicPage, MSV.on): Daily
@@ -126,7 +126,7 @@ function msPrint(){const s=UI.bioSp;if(!s)return UI.xsDep="",brdPrint(UI.brD);
 
 /* ---------- the office: make the link, send it, switch it off ---------- */
 const MSL={L:null,err:"",busy:false};
-const msHeadBtn=h=>isAdmin()&&!isViewer()?h.replace('<details class="more-acts toright">','<button class="btn small" data-act="ms-links">Link for the MS</button>$&'):h;
+const msHeadBtn=h=>isAdmin()&&!isViewer()?h.replace('<summary class="btn small" aria-label="More actions">More ▾</summary><div class="more-pop">','$&<button class="btn small" data-act="ms-links">Link for the MS</button>'):h;
 async function msApi(n,a){if(LIVE){const{data,error}=await SYNC.sb.rpc(n,a||{});if(error)return{error:/could not find|does not exist|schema cache/i.test(error.message||"")?"none":error.message};return data||{error:"no answer"}}
  const L=DB.msLinks||(DB.msLinks=[]);if(n==="dme_ms_links")return{links:L};
  if(n==="dme_ms_link_new"){const k=(brevKey()+brevKey()+brevKey()).slice(0,64);L.push({id:Date.now(),key:k,label:a.p_label||"Medical Superintendent",created:new Date().toISOString(),by:ME,seen:null,opens:0});persist();return{ok:true,key:k}}

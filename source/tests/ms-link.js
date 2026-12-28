@@ -32,7 +32,7 @@ expect(/Absent/.test(office.day)&&office.trend.length>200&&office.rep.length>200
 
 /* ---------- A) the sheet and the page in the app ---------- */
 await d.evaluate(()=>{location.hash='#bio';UI.bioView='day';render()});await d.waitForTimeout(500);
-await d.click('[data-act="ms-links"]');await d.waitForTimeout(400);
+await d.click('main .head details.more-acts summary');await d.click('.more-pop [data-act="ms-links"]');await d.waitForTimeout(400);
 expect(/view-only/i.test(await d.textContent('.sheet'))&&/No link yet/.test(await d.textContent('#ms-box')),'"Link for the MS" opens, no link yet');
 await d.click('[data-act="ms-new"]');await d.waitForTimeout(400);
 expect(await d.$$eval('#ms-box .ms-lk',x=>x.length)===1&&/not opened yet/.test(await d.textContent('#ms-box .ms-lk')),'the link is made and listed');
