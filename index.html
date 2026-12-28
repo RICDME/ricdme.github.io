@@ -7683,7 +7683,7 @@ setInterval(dayCheck,60000);document.addEventListener("visibilitychange",()=>{if
 {const _c=closeSheet;closeSheet=function(){_c();if(UI.dayStale){UI.dayStale=0;setTimeout(render,0)}}}
 
 /* 3 · new version available */
-const APP_BUILD="43dc46835cae";
+const APP_BUILD="f35055b55d4a";
 let VER={seen:0,shown:0};
 function verCheck(force){if(typeof LIVE==="undefined"||!LIVE||APP_BUILD.indexOf("_")===0||VER.shown)return;const t=Date.now();if(!force&&t-VER.seen<10*60000)return;VER.seen=t;
  fetch("index.html?vc="+t,{cache:"no-store"}).then(r=>r.ok?r.text():"").then(h=>{const m=h.match(/const APP_BUILD="([0-9a-f]{8,})"/);if(m&&m[1]!==APP_BUILD)verNew()}).catch(()=>{})}
@@ -14415,7 +14415,7 @@ function wrpFacHtml(w){const F=wrpFaculty(w);if(!F.length)return`<h4>2 · Facult
    The daily report (PGT attendance → Daily review → Daily report; printout,
    PDF and Excel) is laid out for the MS office to call for explanations:
    1. Absent on the day: every PGT with name, department, programme and year,
-      supervisor, mobile, the department's review and absences this month
+      supervisor, mobile and absences this month
       (3 or more highlighted).
    2. Late on the day and late 3 or more times this calendar month (the
       threshold is DB.settings.bio.xs.late): in at, minutes late, times late
@@ -14450,8 +14450,8 @@ function dmsBlock(D,G,M,pr){const{A,L,oth,S,T,c}=dmsData(D,G,M),day=d=>+d.slice(
  const tile=(v,l,cls,p)=>`<div class="dms-tile ${cls||""}"><b>${v}${p?` <i class="dms-pc">${p}</i>`:""}</b><span>${l}</span></div>`;
  const tiles=`<div class="dms-tiles">${tile(T.n,"PGTs")}${tile(T.ok,"present on time","ok",pc(T.ok))}${tile(T.late,"late",T.late?"warn":"",pc(T.late))}${tile(T.abs,"absent",T.abs?"bad":"",pc(T.abs))}${tile(T.lv,"on leave")}${tile(T.oth,"post-call or excused")}</div>
   <p class="dms-pcl" id="dms-pcl">${duty?`Of <b>${duty}</b> PGT${duty===1?"":"s"} on duty: <b>${pc(T.ok+T.late)} present</b> (${pc(T.ok)} on time, ${pc(T.late)} late) and <b>${pc(T.abs)} absent</b>. PGTs on leave, post-call or excused are not counted in these percentages.`:"No PGTs on duty this day."}</p>`;
- const absT=A.length?`<div class="tblwrap"><table id="dms-abs"><thead><tr><th class="num">No.</th><th>Name</th><th>Department</th><th>Programme</th><th>Supervisor</th><th>Mobile</th><th>Department's review</th><th class="num">Absences this month</th></tr></thead><tbody>
-  ${A.map(({o,s,ab},i)=>{const I=dmsInfo(o.p),k=ab.length,hi=k>=c.abs;return`<tr${hi?' class="dms-hi"':""}><td class="num">${i+1}</td><td><b>${nm(o.p)}</b></td><td>${esc(s)}</td><td>${esc(I.prog)||"—"}</td><td>${esc(I.sup)||"—"}</td><td class="nowrap">${esc(I.mob)||"—"}</td><td>${o.abs.some(x=>x.c)?"Absent, confirmed by the department":"Not confirmed by the department"}</td><td class="num"><b>${k||1}</b>${k>1?` <span class="subt">(${ab.map(a=>day(a.d)).join(", ")})</span>`:""}${hi?` <span class="dms-tag">${c.abs} or more</span>`:""}</td></tr>`}).join("")}</tbody></table></div>`
+ const absT=A.length?`<div class="tblwrap"><table id="dms-abs"><thead><tr><th class="num">No.</th><th>Name</th><th>Department</th><th>Programme</th><th>Supervisor</th><th>Mobile</th><th class="num">Absences this month</th></tr></thead><tbody>
+  ${A.map(({o,s,ab},i)=>{const I=dmsInfo(o.p),k=ab.length,hi=k>=c.abs;return`<tr${hi?' class="dms-hi"':""}><td class="num">${i+1}</td><td><b>${nm(o.p)}</b></td><td>${esc(s)}</td><td>${esc(I.prog)||"—"}</td><td>${esc(I.sup)||"—"}</td><td class="nowrap">${esc(I.mob)||"—"}</td><td class="num"><b>${k||1}</b>${k>1?` <span class="subt">(${ab.map(a=>day(a.d)).join(", ")})</span>`:""}${hi?` <span class="dms-tag">${c.abs} or more</span>`:""}</td></tr>`}).join("")}</tbody></table></div>`
   :`<p class="dms-none">No PGT was absent without leave.</p>`;
  const lateT=L.length?`<div class="tblwrap"><table id="dms-late"><thead><tr><th class="num">No.</th><th>Name</th><th>Department</th><th>Programme</th><th>Supervisor</th><th>Mobile</th><th>In at</th><th class="num">Minutes late</th><th class="num">Times late this month</th><th>Dates late</th></tr></thead><tbody>
   ${L.map(({o,s,la},i)=>{const I=dmsInfo(o.p);return`<tr><td class="num">${i+1}</td><td><b>${nm(o.p)}</b></td><td>${esc(s)}</td><td>${esc(I.prog)||"—"}</td><td>${esc(I.sup)||"—"}</td><td class="nowrap">${esc(I.mob)||"—"}</td><td>${esc(o.late[0].t)}</td><td class="num">${o.late[0].m}</td><td class="num"><b>${la.length}</b></td><td>${la.map(a=>day(a.d)).join(", ")}</td></tr>`}).join("")}</tbody></table></div>`
@@ -14491,7 +14491,7 @@ function brdPrint(D){if(!brdReady(D))return toast("Approve every department firs
 {const _e=EXPORTS.brd;EXPORTS.brd=()=>{const r=_e(),D=UI.brD,d=xsDep(brdSpecs());
  const add=xsWith(d,()=>brdAll(()=>{const G=mcGroups(D,D),M=xsMonth(D,D),{A,L,S,T}=dmsData(D,G,M);
   const pers=(o,s)=>{const I=dmsInfo(o.p);return{"Name":"Dr. "+o.p.name,"Department":s,"Programme":I.prog,"Supervisor":I.sup,"Mobile":I.mob,"Machine no.":o.no||""}};
-  return[sheetFrom("Absent",A.map(({o,s,ab},i)=>({"No.":i+1,...pers(o,s),"Department's review":o.abs.some(x=>x.c)?"Absent, confirmed by the department":"Not confirmed by the department","Absences this month":ab.length||1,"Dates":ab.map(a=>fd(a.d)).join(", ")}))),
+  return[sheetFrom("Absent",A.map(({o,s,ab},i)=>({"No.":i+1,...pers(o,s),"Absences this month":ab.length||1,"Dates":ab.map(a=>fd(a.d)).join(", ")}))),
    sheetFrom("Late 3+ times",L.map(({o,s,la},i)=>({"No.":i+1,...pers(o,s),"In at":o.late[0].t,"Minutes late":o.late[0].m,"Times late this month":la.length,"Dates":la.map(a=>fd(a.d)).join(", ")}))),
    sheetFrom("Departments",[...S,...(S.length>1?[T]:[])].map(x=>({"Department":x.s,"PGTs":x.n,"Present on time":x.ok,"Late":x.late,"Absent":x.abs,"On leave":x.lv,"Post-call or excused":x.oth,"Attendance":dmsPct(x)})))]}));
  const drop=new Set(["Call for explanation","Summary","Absent","Late"]);r.sheets=[...add,...r.sheets.filter(s=>!drop.has(s.name))];return r}}

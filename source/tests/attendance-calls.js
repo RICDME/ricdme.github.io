@@ -73,12 +73,14 @@ let tl=await txt('#brd-rep .dms-tiles');expect(/1 25% ?absent/.test(tl)&&/3 75% 
 let pl=await txt('#brd-rep #dms-pcl');expect(/Of 4 PGTs on duty: 75% present \(75% on time, 0% late\) and 25% absent/.test(pl),'the line under the tiles: '+pl);
 let da=await txt('#brd-rep #dms-abs');
 expect(da.includes(S.a.name)&&da.includes(S.spec)&&/3 \(3, 5, 8\)/.test(da)&&/3 or more/.test(da),'1. absent that day: A, department, absences this month 3 (3, 5, 8), flagged: '+da);
+expect(!/review|by the department/i.test(da)&&(await d.$$('#brd-rep #dms-abs th')).length===(await d.$$('#brd-rep #dms-abs tbody tr:first-child td')).length,'absent table: no column about the department\'s review');
 expect(/1\. Absent without leave · 1 PGT · call for an explanation/.test(await txt('#brd-rep .dms-a h3')),'heading: absent without leave, call for an explanation');
 expect(/No PGT late on this day/.test(await txt('#brd-rep .dms-l')),'2. nobody late 3 or more times that day');
 let ds=await txt('#brd-rep #dms-sum');expect(ds.includes(S.spec)&&ds.includes(S.spec2)&&/All departments/.test(ds)&&!ds.includes(S.c.name),'3. department summary with numbers, no names');
 expect(await d.isVisible('#brd-rep #xs-dep'),'the daily report has the department choice too');
 html=await d.evaluate(D=>{let out='';const o=window.open;window.open=()=>({document:{write:h=>{out+=h},close:()=>{}}});try{UI.xsDep='';brdPrint(D)}finally{window.open=o}return out},S.days[7]);
 expect(/PGT daily attendance/.test(html)&&/For: the Medical Superintendent/.test(html)&&html.indexOf('id="dms-abs"')<html.indexOf('id="dms-sum"')&&html.includes(S.a.name)&&!html.includes(S.c.name)&&!html.includes('data-mcsec'),'daily printout: absent first, then the summary; present PGTs not named');
+expect(!/confirmed by the department|Department's review/i.test(html)&&!(await d.evaluate(()=>JSON.stringify(EXPORTS.brd().sheets[0]))).match(/review|by the department/i),'printout and Excel: no department review column');
 expect(/size:A4 landscape/.test(html)&&/Director Medical Education and Training/.test(html),'printout: landscape, signature line');
 fs.writeFileSync(OUT+'daily-ms.html',html.replace(/<script>print\(\)<\/script>/,''));
 html=await d.evaluate(([D,sp])=>{let out='';const o=window.open;window.open=()=>({document:{write:h=>{out+=h},close:()=>{}}});try{UI.xsDep=sp;brdPrint(D)}finally{window.open=o;UI.xsDep=''}return out},[S.days[7],S.spec2]);
