@@ -20,5 +20,6 @@ const bioWhereLbl=(p,w)=>bioAtRicLv(p)?`At RIC · ${bioLvTxt(p).replace(/^On/,"o
 {const _z=zkWho;zkWho=function(no){const w=_z(no);if(w&&w.p&&bioAtRicLv(w.p))w.s=(w.s||"")+` · At RIC, ${bioLvTxt(w.p).replace(/^On/,"on")}`;return w}}
 
 /* every PGT attendance view: "On leave until …" by the name of a PGT on leave today */
-{const _v=vBio;vBio=function(){const h=_v();return h.replace(/(<a href="#pgt-([^"]+)">[^<]*<\/a><div class="subt">)/g,(m,a,id)=>{const p=DB.pgts.find(x=>x.id===id),c=p&&(CUR.get(p.id)||cur(p));
- return c&&c.leave&&!c.departed?`${a}<span class="pill p-pend lv-tag">${esc(bioLvTxt(p))}</span> `:m})}}
+const bioLvTags=h=>h.replace(/(<a href="#pgt-([^"]+)">[^<]*<\/a><div class="subt">)/g,(m,a,id)=>{const p=DB.pgts.find(x=>x.id===id),c=p&&(CUR.get(p.id)||cur(p));
+ return c&&c.leave&&!c.departed?`${a}<span class="pill p-pend lv-tag">${esc(bioLvTxt(p))}</span> `:m});
+{const _v=vBio;vBio=function(){return bioLvTags(_v())}}
