@@ -1,6 +1,6 @@
 const path=require('path'),fs=require('fs');const N=path.join(__dirname,'node_modules')+'/';const U='file://'+path.join(__dirname,'..','dist','ric-dme-office.html');const OUT=path.join(__dirname,'out')+'/';fs.mkdirSync(OUT,{recursive:true});
 /* Observership: the requested start date and the end date worked out from the duration (p127): on the online form, the
-   thank-you page, the printed form, the list, the profile, Edit, Excel and the office order's start date.
+   thank-you page, the printed form, the list, the profile, Edit, Excel and the office order's start date; and the filled-in affidavit in Word (p128).
    The database part is in public-form.js. */
 const expect=(ok,what)=>console.log(ok?'ok:':'ERR expected:',what);
 const {chromium}=require('playwright');
@@ -22,10 +22,22 @@ const bad=await p.evaluate(t=>[obsReqBad('',true),obsReqBad(t,true),obsReqBad('2
 expect(/Choose the date/.test(bad[0])&&/tomorrow/.test(bad[1])&&/within a year/.test(bad[2])&&!bad[3]&&!bad[4],'a date is needed, from tomorrow up to a year ahead');
 await p.evaluate(s=>{const f={id:'F',kind:'first',blocks:2,amt:8000,challan:'OBS-26-0999',status:'unpaid'};obsPubRender({f,v:{kind:'obs',name:'Test Person',unit:'CCU',blocks:2,reqStart:s,fees:[f]}})},D.s);
 expect((await p.textContent('main')).includes(`requested from ${D.F.s} to ${D.F.e4}`),'thank-you page: requested dates');
+/* the affidavit in Word (p128) */
+const cp=require('child_process'),aff=async(pg,sel)=>{const[dl]=await Promise.all([pg.waitForEvent('download',{timeout:15000}),pg.click(sel)]);const f=OUT+dl.suggestedFilename();await dl.saveAs(f);
+ return{n:dl.suggestedFilename(),f,ok:/No errors/.test(cp.execFileSync('unzip',['-t',f]).toString()),x:cp.execFileSync('unzip',['-p',f,'word/document.xml']).toString()}},plain=x=>x.replace(/<\/w:p>/g,'\n').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&');
+await p.evaluate(()=>{OBSPUB.done.v=Object.assign(OBSPUB.done.v,{title:'Mr.',father:"Father O'Test & Sons",gender:'Male',cnic:'37405-0000000-3'})});
+{const A=await aff(p,'[data-act="op-aff"]'),t=plain(A.x);
+ expect(A.n==='Affidavit - Mr. Test Person.docx'||A.n==='Affidavit - Test Person.docx','applicant: affidavit downloaded as Word: '+A.n);expect(A.ok&&A.x.trim().endsWith('</w:document>'),'the Word file is whole');
+ expect(t.includes("I, Test Person, S/O Father O'Test & Sons, CNIC No. 37405-0000000-3, do hereby solemnly affirm"),'name, S/O, father and CNIC filled in');
+ expect(/Name: Test Person\n/.test(t)&&/Signature: _+/.test(t)&&/Date: _+/.test(t)&&!/\{\{/.test(t),'name at the end; signature and date left to write by hand');
+ const T=cp.execFileSync('unzip',['-p',path.join(__dirname,'..','forms','observer-affidavit.docx'),'word/document.xml']).toString(),L=x=>plain(x).split('\n').slice(3,14).join('|');expect(L(A.x)===L(T)&&L(T).length>1500,'the eight points are exactly as in the office file')}
 /* the office */
 await d.evaluate(s=>{visList().push({id:'VREQ',kind:'obs',name:'Requested Madeup',father:'Father Madeup',gender:'Female',cnic:'37405-0000000-1',mobile:'0300-1112233',email:'r@example.com',cat:'Medical student',degree:'MBBS',inst:'A Made Up University',yearStudy:'4th year',status2:'7th semester',unit:'CCU',reason:'To observe coronary care.',blocks:2,attached:true,docs:{},att:{},pin:'1234',src:'form',regAt:new Date().toISOString(),reqStart:s,fees:[{id:'F1',kind:'first',blocks:2,amt:8000,challan:'OBS-26-0999',status:'unpaid',at:new Date().toISOString()}]});persist();UI.obsTab='Applied';location.hash='#observers'},D.s);await d.waitForTimeout(500);
 expect((await d.textContent('main tr:has(a[href="#obs-VREQ"])')).includes(`wants ${D.F.s} to ${D.F.e4}`),'list: the dates asked for');
 await d.evaluate(()=>{location.hash='#obs-VREQ'});await d.waitForTimeout(400);expect(await d.textContent('#obs-req')===`${D.F.s} to ${D.F.e4}`,'profile: requested dates');
+{expect(await d.evaluate(()=>{const v=obsList().find(x=>x.id==='VREQ');return obsActs(v,true).m.join('').includes('obs-aff')&&obsActs(v,false).m.join('').includes('obs-aff')}),'office: Affidavit (Word) for every applicant');
+ await d.evaluate(()=>{document.querySelectorAll('details').forEach(x=>{if(x.querySelector('[data-act="obs-aff"]'))x.open=true})});const A=await aff(d,'main [data-act="obs-aff"]');expect(plain(A.x).includes('I, Requested Madeup, D/O Father Madeup, CNIC No. 37405-0000000-1,'),'D/O for a female applicant, from the profile');
+ const e=await d.evaluate(()=>obsAffDoc({name:'Only Name'}).find(x=>x[0]==='word/document.xml')[1]);expect(/I, Only Name, S\/O \/ D\/O _+, CNIC No\. _+,/.test(plain(e)),'details not known stay blank')}
 const txt=await d.evaluate(async()=>{await bioLoadPdf();const{jsPDF}=window.jspdf,x=new jsPDF({unit:'mm',format:'a4'}),L=[];const o=x.text.bind(x);x.text=(t,...a)=>{L.push([].concat(t).join(' '));return o(t,...a)};obsDrawApp(x,obsList().find(v=>v.id==='VREQ'),obsCfg());return{L,n:x.getNumberOfPages()}});
 expect(txt.L.includes('Requested Start Date:')&&txt.L.includes(D.F.s)&&txt.L.includes('Requested End Date:')&&txt.L.includes(D.F.e4)&&txt.n===1,'printed form: both dates, one page');
 await d.evaluate(()=>{const v=obsList().find(x=>x.id==='VREQ');sheetObsDur(v)});await d.selectOption('#sheetform [name=blocks]','3');await d.click('[data-act="save"]');await d.waitForTimeout(300);expect((await d.textContent('#obs-req')).endsWith(D.F.e6),'duration changed to 6 weeks: the end date follows');
