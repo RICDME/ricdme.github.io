@@ -21,7 +21,7 @@ const {chromium}=require('playwright');
   {const fn=u.pathname.split('/').pop(),A={dme_tf_round:"x->>'p_round'",dme_tf_list:"x->>'p_round'",dme_tf_who:"x->>'p_round',x->>'p_code',x->>'p_key'",dme_submit_tf:"x->>'p_round',x->>'p_code',x->>'p_key',x->'p_answers'",dme_sf_round:"x->>'p_round'",dme_sf_list:"x->>'p_round'",dme_sf_who:"x->>'p_round',x->>'p_fid',x->>'p_key'",dme_submit_sf:"x->>'p_round',x->>'p_fid',x->>'p_key',x->>'p_pid',x->'p_answers'",dme_brev_get:"x->>'p_id',x->>'p_key'",dme_wsc_get:"x->>'p_wid',x->>'p_rid',x->>'p_key'",dme_wsc_set:"x->>'p_wid',x->>'p_rid',x->>'p_key',x->>'p_v',x->>'p_note'",dme_ws_poster_get:"x->>'p_wid'",dme_brev_submit:"x->>'p_id',x->>'p_key',x->>'p_by',x->'p_ans'"}[fn];
    if(u.pathname.startsWith('/rest/v1/rpc/')&&A)return r.fulfill({status:200,headers:H,body:sql(`select ${fn}(${A}) from (select :'p'::jsonb x) s`,r.request().postData())})}
   if(u.pathname==='/rest/v1/rpc/dme_public_lists')return r.fulfill({status:200,headers:H,body:sql('select dme_public_lists()')||'{}'});
-  if(u.pathname==='/rest/v1/rpc/dme_submit_obs'){sent=JSON.parse(r.request().postData()).p;return r.fulfill({status:200,headers:H,body:sql("select dme_submit_obs(:'p'::jsonb)",JSON.stringify(sent))})}
+  if(/\/rpc\/dme_submit_obs(_x)?$/.test(u.pathname)){sent=JSON.parse(r.request().postData()).p;return r.fulfill({status:200,headers:H,body:sql(`select ${u.pathname.split('/').pop()}(:'p'::jsonb)`,JSON.stringify(sent))})}
   if(u.pathname.startsWith('/storage/v1/object/dme-uploads/')){const k=decodeURIComponent(u.pathname.slice('/storage/v1/object/dme-uploads/'.length));uploads.push(k);return r.fulfill({status:200,headers:H,body:JSON.stringify({Key:'dme-uploads/'+k,Id:'x'})})}
   return r.fulfill({status:200,headers:H,body:'{}'})});
  const p=await ctx.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
@@ -30,7 +30,7 @@ const {chromium}=require('playwright');
  await p.goto('file://'+site+'/index.html?obs=1');await p.waitForTimeout(2500);
  expect(await p.$('#obsform')!==null,'form opens');
  const fill=async(o)=>{await p.selectOption('#obsform [name=title]','Mr.');await p.fill('#obsform [name=name]',o.n);await p.fill('#obsform [name=father]','Tariq Mahmood');await p.selectOption('#obsform [name=gender]','Male');await p.fill('#obsform [name=cnic]',o.c);await p.fill('#obsform [name=mobile]','03001112233');await p.fill('#obsform [name=email]','u@example.com');
-  await p.selectOption('#obsform [name=cat]',{index:3});await p.fill('#obsform [name=degree]','BS Cardiology Technology');await p.fill('#obsform [name=inst]','Pak Austria Institute');await p.fill('#obsform [name=yearStudy]','3rd year');await p.fill('#obsform [name=status2]','6th semester');await p.selectOption('#obsform [name=unit]',{index:2});await p.selectOption('#obsform [name=blocks]','2');await p.fill('#obsform [name=reason]','Hands-on observation of cath lab procedures.');
+  await p.selectOption('#obsform [name=cat]',{index:3});await p.fill('#obsform [name=degree]','BS Cardiology Technology');await p.fill('#obsform [name=inst]','Pak Austria Institute');await p.fill('#obsform [name=yearStudy]','3rd year');await p.fill('#obsform [name=status2]','6th semester');await p.selectOption('#obsform [name=unit]',{index:2});await p.selectOption('#obsform [name=blocks]','2');await p.fill('#obsform [name=reqStart]',await p.evaluate(()=>bioAdd(iso(TODAY),21)));await p.fill('#obsform [name=reason]','Hands-on observation of cath lab procedures.');
   await p.setInputFiles('#obsform [name=photoDoc]',FIX+'blank.jpg');await p.setInputFiles('#obsform [name=cnicDoc]',FIX+'blank.jpg');await p.check('#op-decl')};
  await fill({n:'Usman Khalid',c:'3740512345999'});
  await p.click('[data-act="op-submit"]');await p.waitForTimeout(200);expect(/studying or working/.test(await p.$eval('#operr',e=>e.textContent)),'asks whether attached to an institute');
@@ -44,6 +44,13 @@ const {chromium}=require('playwright');
  expect(uploads.some(k=>/\/photo\./.test(k))&&uploads.some(k=>/\/idcard\./.test(k))&&uploads.some(k=>/\/letter\./.test(k))&&uploads.some(k=>/\/cnic\./.test(k)),'uploads: '+uploads.map(k=>k.split('/').pop()).join(', '));
  const row=JSON.parse(sql("select data from dme_records where coll='visitors' and data->>'cnic'='37405-1234599-9'")||'null');
  expect(row&&row.attached===true&&row.docs.photo&&row.docs.letter&&row.docs.idcard&&!row.docs.degree&&row.fees[0].status==='unpaid'&&!row.fees[0].issued,'saved in the database: '+JSON.stringify(row&&{docs:Object.keys(row.docs),attached:row.attached,fee:row.fees[0]}));
+ /* requested dates (p127, 29_obs_request_dates.sql) */
+ {const s=await p.evaluate(()=>bioAdd(iso(TODAY),21)),e=await p.evaluate(()=>bioAdd(iso(TODAY),48));expect(row&&row.reqStart===s,'requested start date saved: '+(row&&row.reqStart));
+  const T=await p.evaluate(([a,b])=>[fd(a),fd(b)],[s,e]);expect(done.includes(`requested from ${T[0]} to ${T[1]}`),'thank-you page: requested dates, 4 weeks: '+T.join(' to '));
+  const J=(x,c)=>JSON.parse(sql("select dme_submit_obs_x(:'p'::jsonb)",JSON.stringify({...sent,cnic:c,...x})));
+  expect(J({reqStart:'2020-01-01'},'3740512345977').error==='bad_start'&&J({reqStart:'2099-01-01'},'3740512345977').error==='bad_start'&&J({reqStart:'2027-02-31'},'3740512345977').error==='bad_start','the database refuses a past, far or impossible date');
+  sql("delete from dme_records where coll='visitors' and data->>'cnic'='37405-1234597-7'");const old={...sent};delete old.reqStart;const r=JSON.parse(sql("select dme_submit_obs_x(:'p'::jsonb)",JSON.stringify({...old,cnic:'3740512345977'})));
+  expect(r.ok===true&&sql("select data ? 'reqStart' from dme_records where coll='visitors' and data->>'cnic'='37405-1234597-7'")==='f','a form opened before the update (no date) is still accepted');sql("delete from dme_records where coll='visitors' and data->>'cnic'='37405-1234597-7'")}
  // not attached: degree instead
  await p.goto('file://'+site+'/index.html?obs=1');await p.waitForTimeout(2000);await fill({n:'Sara Malik',c:'3740512345988'});await p.selectOption('#obsform [name=attached]','0');
  await p.selectOption('#obsform [name=unit]','__other');expect(await p.isVisible('#obsform [name=unitOther]'),'department "Other": a box to write it appears');

@@ -32,5 +32,6 @@ Never run `00_reset.sql` or `02_pilot_setup.sql` on the live database: they are 
 | 26_form_extra_answers.sql | Observership and PGT registration forms: answers to the questions the office adds to the form are saved with the application | No |
 | 27_backup_notice.sql | Phone notifications: when a full backup is due, Admins are told every day at 9 am until it is downloaded | No |
 | 28_ms_link.sql | View-only link for the Medical Superintendent: PGT attendance, the daily report and the trends, live, without signing in; an Admin makes it and can switch it off | Yes (Dec 2026) |
+| 29_obs_request_dates.sql | Online observership form: the requested start date is kept on the application | No |
 
 When you add a script, add a row here and set it to "No" until the Director confirms he has run it.
