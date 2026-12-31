@@ -7686,7 +7686,7 @@ setInterval(dayCheck,60000);document.addEventListener("visibilitychange",()=>{if
 {const _c=closeSheet;closeSheet=function(){_c();if(UI.dayStale){UI.dayStale=0;setTimeout(render,0)}}}
 
 /* 3 · new version available */
-const APP_BUILD="78d8589d80d0";
+const APP_BUILD="ea27099e066d";
 let VER={seen:0,shown:0};
 function verCheck(force){if(typeof LIVE==="undefined"||!LIVE||APP_BUILD.indexOf("_")===0||VER.shown)return;const t=Date.now();if(!force&&t-VER.seen<10*60000)return;VER.seen=t;
  fetch("index.html?vc="+t,{cache:"no-store"}).then(r=>r.ok?r.text():"").then(h=>{const m=h.match(/const APP_BUILD="([0-9a-f]{8,})"/);if(m&&m[1]!==APP_BUILD)verNew()}).catch(()=>{})}
@@ -16328,7 +16328,7 @@ document.addEventListener("click",e=>{const t=e.target.closest('[data-act="mn-se
  if(!can&&!L.length)return h;const row=x=>{const m=mnK(x),D=x.d.slice(0,10);return`<li>${fd(D)}: <b>${esc(mnLbl(m.k))}</b>${m.i?`, in ${esc(m.i)}`:""}${m.o?`, out ${esc(m.o)}`:""} <span class="subt">${esc(mnBy(x))}</span>${can?` <button class="btn link" data-act="mn-set" data-id="${p.id}" data-d="${D}">Change</button> <button class="btn link" data-act="mn-undo" data-id="${p.id}" data-d="${D}">Undo</button>`:""}</li>`};
  const b=`<div id="pgt-man" style="margin:8px 0 0;display:grid;gap:6px">${L.length?`<details><summary>Changed by hand · ${L.length}</summary><ul style="margin:6px 0 0;padding-left:18px;display:grid;gap:4px">${L.slice(0,60).map(row).join("")}</ul></details>`:""}${can?`<div><button class="btn small" data-act="mn-set" data-id="${p.id}" data-d="${iso(TODAY)}" data-pick="1">Change a day</button></div>`:""}</div>`;
  const i=h.lastIndexOf("</div>");return i<0?h:h.slice(0,i)+b+h.slice(i)}}
-if(!document.getElementById("p129-css"))document.head.insertAdjacentHTML("beforeend",`<style id="p129-css">#mn-times[hidden]{display:none}#io-tbl.mn-can td[data-io]{cursor:pointer}#io-tbl.mn-can td[data-io]:hover{background:var(--sunk)}</style>`);
+if(!document.getElementById("p129-css"))document.head.insertAdjacentHTML("beforeend",`<style id="p129-css">#mn-times[hidden]{display:none}td:has(+ .mn-td) .subt{white-space:normal;max-width:15em}td.mn-td{white-space:normal;width:1%}td.mn-td .btn{margin:2px 4px 2px 0;white-space:nowrap}@media(min-width:701px){td.mn-td{min-width:218px}}#io-tbl.mn-can td[data-io]{cursor:pointer}#io-tbl.mn-can td[data-io]:hover{background:var(--sunk)}</style>`);
 
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{

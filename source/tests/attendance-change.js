@@ -47,6 +47,7 @@ await change(sb('sp2'),{k:'V'});y=await ss('sp2');expect(y.why==='On leave','sta
 expect(await d.evaluate(()=>EXPORTS.bio().sheets.some(s=>JSON.stringify(s).includes('changed by'))),'Excel says it was changed');
 await d.click(sb('sp2','mn-undo'));await d.waitForTimeout(300);expect((await ss('sp2')).st==='Present','staff: undone');await d.screenshot({path:OUT+'attendance-change-day.png',fullPage:true});
 {const n=await d.evaluate(()=>{UI.bioF='Expected';render();return[+document.querySelector('[data-biof="Expected"] .c').textContent,document.querySelectorAll('main td.mn-td [data-act="mn-set"][data-id]').length]});expect(n[0]>0&&n[0]===n[1],'"Expected" lists the PGTs it counts: '+n);await d.evaluate(()=>{UI.bioF='All';render()})}
+expect(await d.evaluate(()=>[...document.querySelectorAll('main td.mn-td .btn')].every(b=>b.getBoundingClientRect().right<=b.closest('.tblwrap').getBoundingClientRect().right+1)),'computer: every button is inside its table, also with a long reason');
 /* week view: tap a day */
 await d.evaluate(()=>{UI.bioView='io';UI.ioW=brevMon(UI.bioD);UI.ioF='all';render()});await d.waitForTimeout(700);await d.evaluate(()=>render());
 const cell=`#io-tbl td[data-io="${S.a.id}|${S.D}"]`;expect(/changed/.test(await d.textContent(cell))&&!!(await d.$('#mn-hint')),'week: marked as changed');await d.click(cell);await d.waitForTimeout(200);
