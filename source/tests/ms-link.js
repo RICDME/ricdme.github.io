@@ -25,9 +25,9 @@ const S=await d.evaluate(()=>{const y=iso(TODAY);DB.settings.bio={off:[],mc:{sta
  DB.settings.bio.brd={from:bioAdd(y,-5),specs:[sp[0]]};DB.settings.secret='never';BIO.key='';persist();recompute();return{y,D,sp,n:P_.map(p=>p.name),ids:P_.map(p=>p.id),lv:lv.name}});
 const flat=s=>String(s||'').replace(/\s+/g,' ').trim();
 /* the office's own figures */
-const office=await d.evaluate(async S=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={},tx=q=>{const e=document.querySelector(q);return e?e.textContent.replace(/\s+/g,' ').trim():''};const T=async(k,v,q)=>{location.hash='#bio';UI.bioView=v;UI.bioSp='';UI.bioQ='';UI.bioWh='';render();await w(600);render();await w(250);o[k]=tx(q)};
+const office=await d.evaluate(async S=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={},tx=q=>{const e0=document.querySelector(q),e=e0&&e0.cloneNode(true);if(e)e.querySelectorAll('td.mn-td').forEach(x=>x.remove());/* without the office's own buttons */return e?e.textContent.replace(/\s+/g,' ').trim():''};const T=async(k,v,q)=>{location.hash='#bio';UI.bioView=v;UI.bioSp='';UI.bioQ='';UI.bioWh='';render();await w(600);render();await w(250);o[k]=tx(q)};
  UI.bioD=S.D;await T('day','day','main .tblwrap table');await T('io','io','#io-tbl');await T('month','month','main .tblwrap table');UI.trF=bioAdd(S.y,-20);UI.trT=S.D;UI.trAll=false;await T('trend','trend','#tr-tbl');o.dep=tx('#tr-dep');
- UI.brD=S.D;bioHave(...brdRange());await w(300);const div=document.createElement('div');div.innerHTML=brdAll(()=>dmsBlock(S.D,mcGroups(S.D,S.D),xsMonth(S.D,S.D),false));o.rep=div.textContent.replace(/\s+/g,' ').trim();return o},S);office.day=office.day.replace(/ ?DutyExcuse/g,' ');/* the office's own buttons */
+ UI.brD=S.D;bioHave(...brdRange());await w(300);const div=document.createElement('div');div.innerHTML=brdAll(()=>dmsBlock(S.D,mcGroups(S.D,S.D),xsMonth(S.D,S.D),false));o.rep=div.textContent.replace(/\s+/g,' ').trim();return o},S);
 expect(/Absent/.test(office.day)&&office.trend.length>200&&office.rep.length>200,'the office pages have figures to compare');
 
 /* ---------- A) the sheet and the page in the app ---------- */
