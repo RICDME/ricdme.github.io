@@ -85,8 +85,8 @@ const obsXq=()=>xqSafe(xqClean(obsPubCfg().xq));
 function obsXOk(fm,bad){const qs=obsXq(),el=document.getElementById("obs-xq");if(!qs.length||!el)return true;const r=formRead(el,qs,"x_");OBSPUB.xv=r.vals;
  if(r.missing.length){bad("Please answer: "+r.missing.map(m=>m.t).join("; ")+".");return false}return true}
 async function obsSubmitRpc(p){const qs=obsXq(),xv=OBSPUB.xv||{},x={};qs.forEach(q=>{if(!qEmpty(xv[q.k]))x[q.k]=xv[q.k]});
- if(Object.keys(x).length){const r=await SYNC.sb.rpc("dme_submit_obs_x",{p:{...p,x}});const er=r.error;
-  if(!(er&&/dme_submit_obs_x|PGRST202|function/i.test(`${er.code||""} ${er.message||""}`))){if(r.data&&r.data.ok){p.x=x;p.xt=Object.fromEntries(qs.filter(q=>x[q.k]!=null).map(q=>[q.k,q.t]))}return r}}
+ if(Object.keys(x).length||p.reqStart){const r=await SYNC.sb.rpc("dme_submit_obs_x",{p:Object.keys(x).length?{...p,x}:p});const er=r.error;
+  if(!(er&&/dme_submit_obs_x|PGRST202|function/i.test(`${er.code||""} ${er.message||""}`))){if(r.data&&r.data.ok&&Object.keys(x).length){p.x=x;p.xt=Object.fromEntries(qs.filter(q=>x[q.k]!=null).map(q=>[q.k,q.t]))}return r}}
  return SYNC.sb.rpc("dme_submit_obs",{p})}
 
 /* ---------- the printed observership application: added answers on a second page ---------- */
