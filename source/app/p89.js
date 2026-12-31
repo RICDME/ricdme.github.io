@@ -30,7 +30,7 @@ function ioCell(r){if(!r)return`<td class="subt">—</td>`;const i=bioHM(r.first
  const tone=r.st==="Absent"?"d-red":r.st==="Late"||ioShort(r)?"d-amber":"";
  const io=i&&o?`${i}–${o}${r.lastNext?"<sup>+1</sup>":""}`:i?`${i} in · no out`:o?`no in · ${o} out`:"";
  return`<td class="io-c" data-io="${esc(r.p.id)}|${esc(r.d||"")}"><div class="${tone}" style="white-space:nowrap;font-variant-numeric:tabular-nums">${io||(r.why?"":"no punch")}</div>
-  <div class="subt" style="white-space:nowrap">${esc(r.why?r.why.replace(/^On rotation · /,"Rotation: "):r.ex?r.ex.why:r.st)}${dt&&!r.why?` · ${esc(dt)}`:""}</div></td>`}
+  <div class="subt" style="white-space:nowrap">${esc(r.why?r.why.replace(/^On rotation · /,"Rotation: "):r.ex?r.ex.why:r.st)}${dt&&!r.why?` · ${esc(dt)}`:""}${r.man?" · changed":""}</div></td>`}
 function bioIoNav(){const from=UI.ioW,to=bioAdd(from,6);
  return`<button class="btn small" data-iow="-7" aria-label="Previous week">‹</button><b id="io-week">${brevWeekTxt(from,to)}</b><button class="btn small" data-iow="7" aria-label="Next week">›</button><button class="btn small" data-iow="0">This week</button>`}
 function bioIoHtml(){const from=UI.ioW,to=bioAdd(from,6);
