@@ -78,6 +78,7 @@ function wspDraw(w,o){o=o||{};const{jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",f
  const secs=[];qs.forEach(q=>{const s=q.section||"Details";if(!secs.includes(s))secs.push(s)});
  secs.forEach(s=>{const Q=qs.filter(q=>(q.section||"Details")===s&&(!qEmpty(V[q.k])||q.req));if(!Q.length)return;sec(s);
   Q.forEach(q=>{const v=V[q.k];
+   if(q.type==="split"){lbl("Share of the net income (income less expenses)");table([{h:"To",w:62},{h:"Name",w:CW-130},{h:"Of the director's share",w:40,a:"right"},{h:"Of net income",w:28,a:"right"}],wsdPdfRows(w,v),["Total","","","100%"]);return}
    if(PB_KINDS.has(q.type)&&!qEmpty(v)&&!pbIsLegacy(v)){
     if(q.type==="roster"){lbl(q.t);table([{h:"No.",w:10},{h:"Name",w:50},{h:"Designation",w:36},{h:"Institution",w:42},{h:"Role",w:CW-138}],pbRoster(v).map((r,i)=>[String(i+1),wspNoOther(r.name),r.desig||"",r.inst===PB_RIC?"RIC":r.inst||"",r.role||""]));return}
     if(q.type==="sched"){const R=pbSched(v),days=Math.max(1,...R.map(r=>r.day));lbl(q.t);

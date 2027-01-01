@@ -10,6 +10,7 @@ const {chromium}=require('playwright');
 const R={'qrcode-generator@1.4.4/qrcode.js':'qrcode-generator/qrcode.js','jspdf.umd.min.js':'jspdf/dist/jspdf.umd.min.js','xlsx/0.18.5/xlsx.full.min.js':'xlsx/dist/xlsx.full.min.js'};
 for(const[k,v] of Object.entries(R))await ctx.route('**/'+k,r=>r.fulfill({path:N+v,contentType:'application/javascript'}));
 await ctx.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
+await ctx.clock.install({time:new Date('2026-12-15T10:00:00')});/* a fixed day: the checks below are written for it */
 const d=await ctx.newPage();const errs=[];d.on('pageerror',e=>{errs.push(e.message);console.log('ERR',e.message,(e.stack||'').slice(0,300))});
 await d.goto(U);await d.waitForTimeout(1200);
 const S=await d.evaluate(()=>{DB.settings.bio={...(DB.settings.bio||{}),off:[]};DB.settings.bioHol=[];const t=new Date(TODAY.getFullYear(),TODAY.getMonth()-1,1),M=iso(t).slice(0,7),days=[...Array(14)].map((_,i)=>M+'-'+String(i+1).padStart(2,'0'));

@@ -5,6 +5,7 @@ const expect=(ok,what)=>{if(!ok)console.log('ERR expected:',what);else console.l
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1366,height:900}});
 await ctx.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
+await ctx.clock.install({time:new Date('2026-12-15T10:00:00')});/* a fixed day: the checks below are written for it */
 const d=await ctx.newPage();d.on('pageerror',e=>console.log('ERR',e.message));await d.goto(U);await d.waitForTimeout(1500);
 /* a working stretch last month: no weekly off days, one PGT at RIC, one rotating trainee, one observer, no marks */
 const S=await d.evaluate(()=>{const m=new Date(TODAY.getFullYear(),TODAY.getMonth()-1,1),M=iso(m).slice(0,7),D=n=>M+'-'+String(n).padStart(2,'0');DB.settings.bio={...(DB.settings.bio||{}),off:[],day:'05:00'};DB.settings.bioHol=[];DB.settings.rotOff=[];DB.settings.bioHol=[D(3)];

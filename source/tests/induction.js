@@ -8,6 +8,7 @@ const XLSX=require(N+'xlsx');const {chromium}=require('playwright');
 const R={'qrcode-generator@1.4.4/qrcode.js':'qrcode-generator/qrcode.js','jspdf.umd.min.js':'jspdf/dist/jspdf.umd.min.js','xlsx/0.18.5/xlsx.full.min.js':'xlsx/dist/xlsx.full.min.js'};
 for(const[k,v] of Object.entries(R))await ctx.route('**/'+k,r=>r.fulfill({path:N+v,contentType:'application/javascript'}));
 await ctx.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
+await ctx.clock.install({time:new Date('2026-12-15T10:00:00')});/* a fixed day: the checks below are written for it */
 const d=await ctx.newPage();d.on('pageerror',e=>console.log('ERR',e.message,(e.stack||'').slice(0,300)));
 await d.goto(U);await d.waitForTimeout(1200);
 // made-up accreditation for one specialty

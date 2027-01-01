@@ -136,7 +136,7 @@ function stFact(k){switch(k){
  case"trainees":return[`${stN1(DB.leaveTypes.filter(x=>x.active).length,"leave type")} · ${stN1(DB.exitTypes.filter(x=>x.active).length,"reason")} · ${stN1(DB.units.length,"unit")}`];
  case"bio":return[mcOn()?`On time if in by ${bdHM(bioMin(mcUsualStart())+mcUsualGrace())} · daily review for ${brdSpecs().length} departments`:"By duty hours"];
  case"forms":{const F=["pgt","sur","rot"].filter(z=>FORM_DEF[z]).map(z=>formCfg(z)).concat(typeof obsCfg==="function"?[obsCfg()]:[]),n=F.filter(c=>formIsOpen(c)).length;return[n===F.length?`All ${n} open`:`${n} of ${F.length} open`]}
- case"work":return[`Proposals ${stN1(stN("proposal_weeks"),"week")} ahead · course director ${stN("director_share")}%`];
+ case"work":return[`Proposals ${stN1(stN("proposal_weeks"),"week")} ahead · income ${(s=>`${s.dir}/${s.fund}/${s.dme}`)(wsShares())}%`];
  case"alerts":return[`Returning in ${stN("return_yellow")} days, completing in ${stN("complete_yellow")} days`];
  case"team":{const n=DB.staff.filter(s=>!s.email).length;return[`${stN1(DB.staff.length,"person","people")}${n?` · ${n} without a login email`:""}`]}
  case"notif":{const K=NT_KINDS.filter(([z])=>ntCan(z));return[`${K.filter(([z])=>ntOn(z,"app")).length} of ${K.length} notices on`]}
@@ -161,7 +161,9 @@ function stMore2(){return`<div class="panel" id="set-more"><h3 style="margin:0 0
  ${stRow("Observership: ask the MS office again","after",stIn("obs_wait","days","","Observership follow up with the MS, days"))}${stRow("Observership “ending soon”","",stIn("obs_end","days","","Observership ending soon, days"))}
  <div class="actions" style="justify-content:flex-start;margin-top:12px"><button class="btn small" data-act="st-defaults">Restore all reminder defaults</button></div></div>`}
 function stWsPanel(){return`<div class="panel" id="set-ws"><h3 style="margin:0 0 4px">Workshops</h3>${stRow("Proposal is due","before the workshop",stIn("proposal_weeks","weeks","","Workshop proposal lead time, weeks"))}
- ${stRow("Course director's share of the net income",`the other ${100-stN("director_share")}% goes to the DME&T fund`,stIn("director_share","%","","Course director share, percent"))}</div>`}
+ ${stRow("Course director's share of the net income","divided with the faculty in the proposal",stIn("director_share","%","","Course director share, percent"))}
+ ${stRow("DME&T fund","",stIn("fund_share","%","","DME&T fund share, percent"))}${stRow(WSD_T,"the rest of the net income",`<b id="wsd-rest">${wsShares().dme}%</b>`)}
+ ${stRow("These shares apply to workshops held from","earlier workshops: everything after the course director's share goes to the DME&T fund",`<input type="date" id="wsd-from" aria-label="Shares apply from" value="${esc(DB.settings.ws_split_from||"2027-01-01")}" style="width:auto">`)}</div>`}
 /* settings kept on their own pages: [title, what, button, link or action, who sees it] */
 const ST_LINKS=[["Observership","Fees, attendance time, seats, the form","Open",'data-act="st-obscfg"',"rotating"],["Fingerprint machine","Office computer, numbers and names, staff","Open",'href="#zk"',"zk"],["CPC roster","Committee, time and venue","Open",'data-act="cpc-set"',"cpc"],["Training extension policy","Which exams count, from when","Open",'href="#expol"',"expol"],
  ["Feedback questions","Training feedback and supervisors' feedback","Open",'href="#tfb"',"tfb"],["Certificates","Design and signatures, on each certificates page","Open",'href="#certs"',"certs"],["Lockers","Place, deposit, how many","Open",'data-act="lk-set"',"lockers"]];
