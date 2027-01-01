@@ -154,7 +154,7 @@ function vWs(){
     ${w.expenses.map(e=>`<tr><td>${esc(e.cat||"Other")}${e.item?` <span class="code">${esc(e.item)}</span>`:""}</td><td class="num">− ${money(e.amount)}</td><td><button class="btn link" data-act="ws-rmexp" data-id="${e.id}">Remove</button></td></tr>`).join("")||`<tr><td colspan="3" class="code">No expenses recorded</td></tr>`}
     <tr class="tot"><td>Total expenses</td><td class="num">− ${money(F.totalOut)}</td><td></td></tr>
     <tr class="tot"><td>Net income</td><td class="num"><b class="${F.net<0?"d-red":""}">${money(F.net)}</b></td><td></td></tr>
-    ${finTr(w,F,1)}</tbody></table></div>
+    ${finTr(w,F,1)}</tbody></table></div>${wsdNote(w)}
     <div class="actions" style="padding:12px 16px"><button class="btn small" data-act="ws-fee">Registration fees</button><button class="btn small" data-act="ws-exp">Add expense</button><button class="btn small" data-act="ws-inc">Add other income</button></div>
     ${F.net<0?`<p class="code" style="padding:0 16px 12px;margin:0">Net is negative, so there is nothing to distribute.</p>`:""}</div>
   </div>
