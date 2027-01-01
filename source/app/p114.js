@@ -158,7 +158,7 @@ function wrpDraw(w,o){o=o||{};const{jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",f
   ...Object.entries(Fi.byCat).map(([c,es])=>[`${c}${es.some(e=>e.item)?": "+es.map(e=>e.item||"").filter(Boolean).join(", "):""}`,`(${pbPKR(es.reduce((s,e)=>s+(+e.amount||0),0))})`]),
   {cells:["Total expenses",`(${pbPKR(Fi.totalOut)})`],b:1,fill:[240,232,222]}];
  table([{h:"Item",w:CW-46},{h:"Amount (PKR)",w:46,a:"right"}],fr,[Fi.net<0?"Net loss":"Net income",Fi.net<0?`(${pbPKR(-Fi.net)})`:pbPKR(Fi.net)]);
- if(Fi.net>0){lbl("Distribution of the net income");table([{h:"To",w:CW-46},{h:"Amount (PKR)",w:46,a:"right"}],[[`Course director, ${wspNoOther(w.director||w.focal||"")} (${Fi.share}%)`,pbPKR(Fi.dir)],[`DME&T fund (${100-Fi.share}%)`,pbPKR(Fi.dme)]])}
+ if(Fi.net>0){lbl("Distribution of the net income");table([{h:"To",w:CW-46},{h:"Amount (PKR)",w:46,a:"right"}],finDist(w,Fi).map(r=>[finLbl(r),pbPKR(r.amt)]))}
  /* 8 remarks */
  const note=String(o.note??w.wrpNote??"").trim();if(note){sec("Remarks and recommendations");note.split(/\n+/).forEach(p=>para(p))}
  /* signatures */

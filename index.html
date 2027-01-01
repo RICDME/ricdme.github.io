@@ -1572,8 +1572,7 @@ function vWs(){
     ${w.expenses.map(e=>`<tr><td>${esc(e.cat||"Other")}${e.item?` <span class="code">${esc(e.item)}</span>`:""}</td><td class="num">− ${money(e.amount)}</td><td><button class="btn link" data-act="ws-rmexp" data-id="${e.id}">Remove</button></td></tr>`).join("")||`<tr><td colspan="3" class="code">No expenses recorded</td></tr>`}
     <tr class="tot"><td>Total expenses</td><td class="num">− ${money(F.totalOut)}</td><td></td></tr>
     <tr class="tot"><td>Net income</td><td class="num"><b class="${F.net<0?"d-red":""}">${money(F.net)}</b></td><td></td></tr>
-    <tr><td>Course director (${F.share}%)</td><td class="num">${money(F.dir)}</td><td></td></tr>
-    <tr><td>DME&T fund (${100-F.share}%)</td><td class="num">${money(F.dme)}</td><td></td></tr></tbody></table></div>
+    ${finTr(w,F,1)}</tbody></table></div>
     <div class="actions" style="padding:12px 16px"><button class="btn small" data-act="ws-fee">Registration fees</button><button class="btn small" data-act="ws-exp">Add expense</button><button class="btn small" data-act="ws-inc">Add other income</button></div>
     ${F.net<0?`<p class="code" style="padding:0 16px 12px;margin:0">Net is negative, so there is nothing to distribute.</p>`:""}</div>
   </div>
@@ -1618,7 +1617,7 @@ function wsAction(a,b){
   <label class="f">Workshop date<input type="date" name="date" value="${w.date||w.month+"-15"}"></label>
   <div class="grid2"><label class="f">Venue<select name="venue">${opt(VENUES,w.venue||"Auditorium")}</select></label><label class="f">Seats<input type="number" min="1" name="seats" value="${w.seats||30}"></label></div>
   <label class="f">Registration fee (PKR) <span class="h">0 for free</span><input type="number" min="0" step="100" name="fee" value="${w.fee??0}"></label>
-  <label class="f">Course director <span class="h">receives ${DB.settings.director_share??60}% of net income</span><input name="director" list="ws-fac2" value="${esc(w.director||w.focal)}"><datalist id="ws-fac2">${DB.faculty.map(f=>`<option value="${esc(facName(f))}">`).join("")}</datalist></label>
+  <label class="f">Course director <span class="h">the share of net income (${DB.settings.director_share??60}%) is divided with the faculty</span><input name="director" list="ws-fac2" value="${esc(w.director||w.focal)}"><datalist id="ws-fac2">${DB.faculty.map(f=>`<option value="${esc(facName(f))}">`).join("")}</datalist></label>
   <div class="flag info">Fees are charged only where the Office of the Executive Director and the Department of Medical Education and Training agree.</div>
   <label class="f">Approval note <span class="h">optional</span><textarea name="note"></textarea></label>`,()=>{
   const d=fv("date");if(!d)return fail("Enter the date.");if(!(+fv("seats")>0))return fail("Enter the number of seats.");
@@ -1886,11 +1885,11 @@ const EXPORTS={
  pgts:()=>({file:`RIC PGTs ${iso(TODAY)}`,sheets:[sheetFrom("PGTs",LAST.pgts.map(p=>{const c=CUR.get(p.id),a=arrival(p);return{"PGT ID":p.code,"Roll no.":rollOf(p),"Name":"Dr. "+p.name,"Programme":p.program,"Specialty":p.spec,"Year at RIC":ricLabel(p),"Joined RIC permanently":ricInfo(p).join||"","Training start":p.start,"Inducted (cycle)":sessOf(p.start),"Joins RIC (cycle)":a.sess,"Completes (cycle)":sessOf(c.comp),"Route":a.route,"Status":c.leave?"On leave":c.phase,"Rotation site":c.rotSite||"","Return to RIC":c.ret||"","Supervisor":c.sup?facName(c.sup):"","Expected completion":c.comp,"Domicile":p.domicile,"Last internal exam %":(()=>{const r=pgtExams(p).filter(r=>r.m!=null).pop();return r?r.m:""})(),...(canConduct()?{"Conduct records":conductOf(p).length,"Open conduct records":conductOf(p).filter(c=>c.status==="Open").length}:{})}}))]}),
  leaves:()=>({file:`RIC PGT leave ${iso(TODAY)}`,sheets:[sheetFrom("Leave",LAST.leaves.map(({l,p,s})=>({"PGT ID":p.code,"Name":"Dr. "+p.name,"Specialty":p.spec,"Leave type":l.type,"From":l.start,"To":l.end,"Days":days(P(l.end),P(l.start))+1,"State":s,"Reason":l.reason,"Entered by":l.by})))]}),
  faculty:()=>({file:`RIC faculty ${iso(TODAY)}`,sheets:[sheetFrom("Faculty",LAST.faculty.map(([f,c])=>({"Name":facName(f),"Designation":f.desig,"Department":f.spec,"Unit":f.unit,"PMDC no.":f.pmdc,"Faculty reg. no.":f.regno,"Supervisor":c.type,"Active PGTs":c.n,"CPSP PGTs":c.ncpsp,"UHS PGTs":c.nuhs,"PMDC status":c.pmdc,"PMDC expiry":c.cr[CRED[0]]?.expiry||"","CPSP cert.":f.cpsp?c.cpsp:"","CPSP expiry":c.cr[CRED[1]]?.expiry||"","UHS cert.":f.uhs?c.uhs:"","UHS expiry":c.cr[CRED[2]]?.expiry||""})))]}),
- workshops:()=>({file:`RIC workshops ${iso(TODAY)}`,sheets:[sheetFrom("Workshops",LAST.workshops.map(w=>{const F=fin(w),S=fbSummary(w);return{"Month":mLabel(w.month),"Date":w.date||"","Workshop":w.title,"Department":w.dept,"Focal person":w.focal,"Course director":w.director||w.focal,"Stage":STAGES[w.stage],"Seats":w.seats??"","Fee":w.fee??"","Registered":w.reg.registered,"Paid":w.reg.paid,"Attended":w.reg.attended,"Feedback responses":S?S.n:0,"Overall rating":S&&S.overall!=null?+S.overall.toFixed(2):"","Total income":F.totalIn,"Total expenses":F.totalOut,"Net income":F.net,"Course director share":F.dir,"DME&T fund":F.dme}}))]}),
+ workshops:()=>({file:`RIC workshops ${iso(TODAY)}`,sheets:[sheetFrom("Workshops",LAST.workshops.map(w=>{const F=fin(w),S=fbSummary(w);return{"Month":mLabel(w.month),"Date":w.date||"","Workshop":w.title,"Department":w.dept,"Focal person":w.focal,"Course director":w.director||w.focal,"Stage":STAGES[w.stage],"Seats":w.seats??"","Fee":w.fee??"","Registered":w.reg.registered,"Paid":w.reg.paid,"Attended":w.reg.attended,"Feedback responses":S?S.n:0,"Overall rating":S&&S.overall!=null?+S.overall.toFixed(2):"","Total income":F.totalIn,"Total expenses":F.totalOut,"Net income":F.net,"Course director and faculty":F.dir,"DME&T fund":F.dme,"Director ME&T":F.dAmt}}))]}),
  tasks:()=>({file:`DME&T tasks ${iso(TODAY)}`,sheets:[sheetFrom("Tasks",LAST.tasks.map(t=>({"Task":t.title,"Assigned to":t.assignee,"Due":t.due,"Priority":t.priority,"Status":t.status,"Progress %":tProg(t),"Overdue":tOverdue(t)?"Yes":"","Linked to":linkLabel(t.link),"Created":t.created,"Done on":t.doneAt||""})))]}),
  audit:()=>({file:`DME&T audit log ${iso(TODAY)}`,sheets:[sheetFrom("Audit log",DB.audit.map(a=>({"When":new Date(a.at).toLocaleString("en-GB"),"Who":a.by,"Change":a.what})))]}),
  ws:id=>{const w=DB.workshops.find(x=>x.id===id),F=fin(w),fb=w.fb||{items:[],open:[]};const resp=(w.fbResp||[]).map(r=>{const o={"Submitted":fbAtTxt(r.at),"Role":r.role,"Institution":r.inst||""};fb.items.forEach(i=>o[i.l]=r.r?.[i.k]??"");if(fb.conf){o["Confidence before"]=r.pre??"";o["Confidence after"]=r.post??""}if(fb.rec)o["Would recommend"]=r.rec||"";fb.open.forEach(q=>o[q.l]=r[q.k]||"");return o});
-  const finRows=[["Item","Category","Amount (PKR)"],["Registration fees","Income",F.fees],...(w.incomes||[]).map(x=>[x.source+(x.note?" · "+x.note:""),"Income",x.amount]),["Total income","",F.totalIn],...w.expenses.map(e=>[e.item||e.cat,e.cat,-e.amount]),["Total expenses","",-F.totalOut],["Net income","",F.net],[`Course director (${F.share}%)`,"",F.dir],[`DME&T fund (${100-F.share}%)`,"",F.dme]];
+  const finRows=[["Item","Category","Amount (PKR)"],["Registration fees","Income",F.fees],...(w.incomes||[]).map(x=>[x.source+(x.note?" · "+x.note:""),"Income",x.amount]),["Total income","",F.totalIn],...w.expenses.map(e=>[e.item||e.cat,e.cat,-e.amount]),["Total expenses","",-F.totalOut],["Net income","",F.net],...finDist(w,F).map(r=>[finLbl(r),"",r.amt])];
   return{file:`${w.title} ${w.date||w.month}`,sheets:[{name:"Report",rows:reportText(w,F,fbSummary(w)).split("\n").map(l=>[l])},{name:"Finance",rows:finRows},sheetFrom("Feedback responses",resp)]}},
  exam:id=>{const x=DB.exams.find(e=>e.id===id);return{file:`${x.title} ${x.session}`,sheets:[sheetFrom("Results",exCands(x).map(p=>{const m=x.marks[p.id],ab=x.absent[p.id];return{"Roll no.":x.roll?.[p.id]||"","PGT ID":p.code,"Name":"Dr. "+p.name,"Programme":p.program,"Specialty":p.spec,"Year at RIC (at exam)":examYear(x,p)?"Year "+examYear(x,p):ricLabel(p),"Marks %":ab?"":m??"","Result":ab?"Absent":m==null?"":m>=x.passMark?"Pass":"Fail"}})),sheetFrom("By specialty",exSpecs(x).map(s=>{const st=exStats(x,s);return{"Specialty":s,"Candidates":st.n,"Sat":st.sat,"Absent":st.abs,"Mean %":st.mean==null?"":+st.mean.toFixed(1),"Highest %":st.max??"","Pass rate %":st.rate??"","Focal person":x.papers[s]?.focal||"","Questions received":x.papers[s]?.recv?"Yes":"No","No. of MCQs":x.papers[s]?.mcqs??"","Answer key":x.papers[s]?.key?"Yes":"No","Moderated":x.papers[s]?.mod?"Yes":"No","Final":x.papers[s]?.final?"Yes":"No"}}))]}},
  evalbee:id=>{const x=DB.exams.find(e=>e.id===id);return{file:`Evalbee ${x.title} ${x.session}`,sheets:[{name:"Students",rows:[["Roll No","Name","Class","Section"],...exCands(x).map(p=>[x.roll?.[p.id]||"","Dr. "+p.name,p.spec,p.program])]}]}},
@@ -2154,7 +2153,7 @@ function vOverview(){
   ${kp("verify",pend.length,"To verify",`${V.length} PGTs on record`,"verify",pend.length?"attn":"")}
   ${kp("tasks",openT.length,seeAll()?"Open tasks":"My open tasks",`${late.length} overdue`,"tasks",late.length?"attn":"")}
   ${kp("workshops",`${W.filter(w=>w.month.startsWith(yr)&&w.stage>=5).length}<span class="of"> / ${W.filter(w=>w.month.startsWith(yr)).length}</span>`,`Workshops held in ${yr}`,`${W.filter(w=>w.stage<5).length} upcoming`,"workshops")}
-  ${isAdmin()?kp("workshops",`<span class="money">${money(fund)}</span>`,"DME&T fund",`${100-(S.director_share??60)}% of workshop net income`,"workshops"):""}
+  ${isAdmin()?kp("workshops",`<span class="money">${money(fund)}</span>`,"DME&T fund",`${wsShares().fund}% of workshop net income`,"workshops"):""}
  </div>
  ${att.length?`<div><h3 class="sech">Needs attention</h3><div class="agrid">${att.map(([s,n,k,l,sub,h,f])=>`<a class="acard k-${k}" href="${h.startsWith("#")?h:"#"+h}" ${f?`data-go-filter="${h}:${f}"`:""}><span class="an">${n}</span><span class="al">${l[0].toUpperCase()+l.slice(1)}</span>${sub?`<span class="subt">${esc(sub)}</span>`:""}</a>`).join("")}</div></div>`:`<div class="flag ok">Nothing needs attention today.</div>`}
  <div class="ogrid">${cards.join("")}</div>
@@ -2404,7 +2403,7 @@ function defPfQ(){const L=true;return[
  Q("focal","Academic focal person","dd",{opts:["@faculty"],other:true,req:L,map:1,section:"People"}),
  Q("focalDesig","Focal person's designation","dd",{opts:["Professor","Associate Professor","Assistant Professor","Senior Registrar"],other:true,req:L,section:"People"}),
  Q("focalMobile","Focal person's mobile","short",{req:L,d:"Format 03xx-xxxxxxx",section:"People"}),
- Q("director","Course director","dd",{opts:["@faculty"],other:true,req:L,map:1,section:"People",d:"Receives the course director's share of net income"}),
+ Q("director","Course director","dd",{opts:["@faculty"],other:true,req:L,map:1,section:"People",d:"The course director's share of net income is divided at the end of this form"}),
  Q("faculty","Faculty and facilitators","roster",{req:L,map:1,section:"People",d:PB_DEF.faculty.d}),
  Q("audience","Target audience","cb",{opts:AUD2.slice(),other:true,req:L,section:"Audience"}),
  Q("seats","Maximum seats","num",{req:L,map:1,section:"Audience"}),
@@ -2459,7 +2458,7 @@ function reportText(w,F,S){const L=[];const yy=(w.date||w.month).slice(2,4),num=
  L.push(``,`4. FINANCIAL STATEMENT (PKR)`,`Income`,`  Registration fees${w.feeCollected!=null?" (amount collected)":w.fee?` (${w.reg.paid} × ${(+w.fee).toLocaleString()})`:" (free workshop)"}: ${F.fees.toLocaleString()}`);
  (w.incomes||[]).forEach(x=>L.push(`  ${x.source}${x.note?" ("+x.note+")":""}: ${(+x.amount).toLocaleString()}`));L.push(`  Total income: ${F.totalIn.toLocaleString()}`,`Expenses`);
  Object.entries(F.byCat).forEach(([c,es])=>{L.push(`  ${c}: ${es.reduce((s,e)=>s+(+e.amount),0).toLocaleString()}`);es.forEach(e=>e.item&&L.push(`    - ${e.item}: ${(+e.amount).toLocaleString()}`))});
- L.push(`  Total expenses: ${F.totalOut.toLocaleString()}`,`Net income: ${F.net.toLocaleString()}`,F.net>0?`Distribution: course director ${w.director||w.focal||""} ${F.share}% = ${F.dir.toLocaleString()}; DME&T fund ${100-F.share}% = ${F.dme.toLocaleString()}`:`Distribution: none (net income is not positive)`,``,`Prepared by: ${SELF}, Director of Medical Education, Rawalpindi Institute of Cardiology`);
+ L.push(`  Total expenses: ${F.totalOut.toLocaleString()}`,`Net income: ${F.net.toLocaleString()}`,F.net>0?`Distribution: ${finDist(w,F).map(r=>`${r.l.startsWith("D")?r.l:r.l.toLowerCase()}${r.n?" "+r.n:""} ${r.pct}% = ${r.amt.toLocaleString()}`).join("; ")}`:`Distribution: none (net income is not positive)`,``,`Prepared by: ${SELF}, Director of Medical Education, Rawalpindi Institute of Cardiology`);
  return L.join("\n")}
 function reportDoc(w,F,S){const pct=w.reg.registered?Math.round(w.reg.attended/w.reg.registered*100):null;
  return`<article class="panel report"><div class="head"><div><div class="code">Post-workshop report${w.stage===5?" · draft":" · final"}</div><h2 style="font-size:22px">${esc(w.title)}</h2></div><div class="actions"><button class="btn small" data-act="ws-copyrep">Copy report as text</button>${xbtn("ws:"+w.id)}</div></div>
@@ -2474,11 +2473,11 @@ function reportDoc(w,F,S){const pct=w.reg.registered?Math.round(w.reg.attended/w
   <tr class="tot"><td>Total income</td><td class="num">${money(F.totalIn)}</td></tr>
   ${Object.entries(F.byCat).map(([c,es])=>`<tr><td>${esc(c)}${es.some(e=>e.item)?`<div class="subt">${es.map(e=>esc(e.item||"")).filter(Boolean).join(" · ")}</div>`:""}</td><td class="num">− ${money(es.reduce((s,e)=>s+(+e.amount),0))}</td></tr>`).join("")}
   <tr class="tot"><td>Total expenses</td><td class="num">− ${money(F.totalOut)}</td></tr><tr class="tot"><td>Net income</td><td class="num">${money(F.net)}</td></tr>
-  <tr><td>Course director · ${esc(w.director||w.focal)||"—"} (${F.share}%)</td><td class="num"><b>${money(F.dir)}</b></td></tr><tr><td>DME&T fund (${100-F.share}%)</td><td class="num"><b>${money(F.dme)}</b></td></tr></tbody></table></div>
+  ${finTr(w,F,0,1)}</tbody></table></div>
  <p class="subt" style="margin:0">Prepared by ${SELF}, Director of Medical Education and Training</p></article>`}
 EXPORTS.ws=id=>{const w=DB.workshops.find(x=>x.id===id),F=fin(w);
  const resp=(w.fbResp||[]).map(r=>{const o={"Submitted":fbAtTxt(r.at)};w.fbq.forEach(q=>o[q.t]=qText(q,r.a?.[q.k]));return o});
- const finRows=[["Item","Category","Amount (PKR)"],["Registration fees","Income",F.fees],...(w.incomes||[]).map(x=>[x.source+(x.note?" · "+x.note:""),"Income",x.amount]),["Total income","",F.totalIn],...w.expenses.map(e=>[e.item||e.cat,e.cat,-e.amount]),["Total expenses","",-F.totalOut],["Net income","",F.net],[`Course director (${F.share}%)`,"",F.dir],[`DME&T fund (${100-F.share}%)`,"",F.dme]];
+ const finRows=[["Item","Category","Amount (PKR)"],["Registration fees","Income",F.fees],...(w.incomes||[]).map(x=>[x.source+(x.note?" · "+x.note:""),"Income",x.amount]),["Total income","",F.totalIn],...w.expenses.map(e=>[e.item||e.cat,e.cat,-e.amount]),["Total expenses","",-F.totalOut],["Net income","",F.net],...finDist(w,F).map(r=>[finLbl(r),"",r.amt])];
  const prop=w.proposal?[["Field","Proposed","Affirmed by DME&T"],...w.pfq.map(q=>[q.t,qText(q,w.proposal.submitted.values[q.k]),qText(q,w.proposal.final[q.k])])]:[["No proposal submitted"]];
  return{file:`${w.title} ${w.date||w.month}`,sheets:[{name:"Report",rows:reportText(w,F,fbSummary(w)).split("\n").map(l=>[l])},{name:"Finance",rows:finRows},sheetFrom("Feedback responses",resp),{name:"Proposal",rows:prop}]}};
 
@@ -2578,7 +2577,7 @@ function propAction(a){const w=DB.workshops.find(x=>x.id===route.id);const{vals}
  if(changed){if(w.stage>=3)applyProposal(w);wlog(w,"Affirmed proposal edited by DME&T"+(w.stage>=3?"; workshop details updated":""));persist();toast("Saved")}else toast("No change to save");render()}
 
 /* ---- example proposal for the sample workshop ---- */
-function exampleProposal(){const v={title:"Basics of ECG Interpretation",dept:"General Cardiology",collab:["Cardiac Imaging"].filter(()=>false),date:"2026-09-19",altDate:"2026-09-26",length:"Half day (up to 4 hours)",venue:"Auditorium",format:"Lectures + hands-on",focal:"Other: Example focal person",focalDesig:"Assistant Professor",focalMobile:"0300-0000000",director:"Other: Example course director",faculty:[{name:"Example faculty 1",desig:"Assistant Professor",inst:PB_RIC,role:"Lecturer / speaker"},{name:"Example faculty 2",desig:"Senior Registrar",inst:PB_RIC,role:"Station facilitator"}],audience:["Cardiology PGTs","Medical officers","Nurses"],seats:50,ricSeats:15,fee:"PKR 3,000",objectives:["Use a systematic approach to read a 12-lead ECG","Recognise common arrhythmias","Identify acute ischaemia patterns"],assessment:["Pre/post MCQ test"],handouts:"Printed",cme:"Yes",schedule:[{day:1,type:"reg",start:"09:00",end:"09:30",topic:"",by:""},{day:1,type:"lecture",start:"09:30",end:"10:15",topic:"Basics of the 12-lead ECG",by:"Example faculty 1"},{day:1,type:"break",start:"10:15",end:"10:30",topic:"",by:""},{day:1,type:"rotation",start:"10:30",end:"12:30",topic:"A: Lead placement, B: Arrhythmias, C: Ischaemia patterns",by:"Example faculty 2"},{day:1,type:"close",start:"12:30",end:"13:00",topic:"Case quiz",by:""}],equip:["Consumables","Projector and sound"],resources:[{item:"ECG paper and electrodes (sets)",qty:50,unit:240}],estCost:"PKR 25,000 to 50,000",sponsor:"Catering",sponsorName:"Example sponsor"};
+function exampleProposal(){const v={title:"Basics of ECG Interpretation",dept:"General Cardiology",collab:["Cardiac Imaging"].filter(()=>false),date:"2026-09-19",altDate:"2026-09-26",length:"Half day (up to 4 hours)",venue:"Auditorium",format:"Lectures + hands-on",focal:"Other: Example focal person",focalDesig:"Assistant Professor",focalMobile:"0300-0000000",director:"Other: Example course director",faculty:[{name:"Example faculty 1",desig:"Assistant Professor",inst:PB_RIC,role:"Lecturer / speaker"},{name:"Example faculty 2",desig:"Senior Registrar",inst:PB_RIC,role:"Station facilitator"}],audience:["Cardiology PGTs","Medical officers","Nurses"],seats:50,ricSeats:15,fee:"PKR 3,000",objectives:["Use a systematic approach to read a 12-lead ECG","Recognise common arrhythmias","Identify acute ischaemia patterns"],assessment:["Pre/post MCQ test"],handouts:"Printed",cme:"Yes",schedule:[{day:1,type:"reg",start:"09:00",end:"09:30",topic:"",by:""},{day:1,type:"lecture",start:"09:30",end:"10:15",topic:"Basics of the 12-lead ECG",by:"Example faculty 1"},{day:1,type:"break",start:"10:15",end:"10:30",topic:"",by:""},{day:1,type:"rotation",start:"10:30",end:"12:30",topic:"A: Lead placement, B: Arrhythmias, C: Ischaemia patterns",by:"Example faculty 2"},{day:1,type:"close",start:"12:30",end:"13:00",topic:"Case quiz",by:""}],equip:["Consumables","Projector and sound"],resources:[{item:"ECG paper and electrodes (sets)",qty:50,unit:240}],estCost:"PKR 25,000 to 50,000",sponsor:"Catering",sponsorName:"Example sponsor",split:[{name:"Other: Example course director",pct:50,cd:1},{name:"Example faculty 1",pct:25},{name:"Example faculty 2",pct:25}]};
  return{submitted:{values:v,at:"2026-07-21T09:00:00Z",by:"Example focal person"},final:{...v,seats:40,fee:"PKR 2,000"},versions:1}}
 /* =====================================================================
    PHASE 6: exam candidates, exam history on PGT profile, conduct records
@@ -7686,7 +7685,7 @@ setInterval(dayCheck,60000);document.addEventListener("visibilitychange",()=>{if
 {const _c=closeSheet;closeSheet=function(){_c();if(UI.dayStale){UI.dayStale=0;setTimeout(render,0)}}}
 
 /* 3 · new version available */
-const APP_BUILD="ea27099e066d";
+const APP_BUILD="e8c922221911";
 let VER={seen:0,shown:0};
 function verCheck(force){if(typeof LIVE==="undefined"||!LIVE||APP_BUILD.indexOf("_")===0||VER.shown)return;const t=Date.now();if(!force&&t-VER.seen<10*60000)return;VER.seen=t;
  fetch("index.html?vc="+t,{cache:"no-store"}).then(r=>r.ok?r.text():"").then(h=>{const m=h.match(/const APP_BUILD="([0-9a-f]{8,})"/);if(m&&m[1]!==APP_BUILD)verNew()}).catch(()=>{})}
@@ -7924,7 +7923,7 @@ if(!document.getElementById("inst-css"))document.head.insertAdjacentHTML("before
    Settings kept elsewhere (online forms, observership fees and times,
    weekly off days, my preferences) are reachable from here too.
    ===================================================================== */
-const ST_DEF={return_red:14,return_yellow:30,complete_red:30,complete_yellow:90,leave_soon:14,leave_recent:7,cert_warn:90,overload:10,proposal_weeks:8,director_share:60,
+const ST_DEF={return_red:14,return_yellow:30,complete_red:30,complete_yellow:90,leave_soon:14,leave_recent:7,cert_warn:90,overload:10,proposal_weeks:8,director_share:60,fund_share:30,
  ac_soon:180,obs_wait:14,obs_end:3,task_soon:3,backup_days:7};
 const stN=(k)=>{const v=DB&&DB.settings?DB.settings[k]:undefined;return v===undefined||v===null||v===""||isNaN(+v)?ST_DEF[k]:+v};
 {const _r=render;render=function(){if(DB&&DB.settings&&typeof OBS_WAIT!=="undefined")OBS_WAIT=stN("obs_wait");return _r.apply(this,arguments)}}
@@ -7990,7 +7989,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sttab],[da
  const a=b.dataset.act;if(isViewer())return;
  if(a==="st-rotoff")return sheetRotOff();if(a==="st-obscfg")return sheetObsCfg();
  if(a==="st-defaults"){if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Tap again to restore the defaults";return}
-  Object.entries(ST_DEF).forEach(([k,v])=>{if(k!=="director_share"&&k!=="proposal_weeks")DB.settings[k]=v});log("Alert and reminder settings restored to the defaults");persist();toast("Defaults restored");render()}},true);
+  Object.entries(ST_DEF).forEach(([k,v])=>{if(k!=="director_share"&&k!=="fund_share"&&k!=="proposal_weeks")DB.settings[k]=v});log("Alert and reminder settings restored to the defaults");persist();toast("Defaults restored");render()}},true);
 document.addEventListener("input",e=>{if(e.target.id==="st-q")stFind(e.target.value)});
 /* after any redraw of Settings, keep the search applied */
 {const _r=render;render=function(){const r=_r.apply(this,arguments);if(route.v==="settings"&&UI.setQ)setTimeout(()=>stFind(UI.setQ),0);return r}}
@@ -13243,6 +13242,7 @@ function wspDraw(w,o){o=o||{};const{jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",f
  const secs=[];qs.forEach(q=>{const s=q.section||"Details";if(!secs.includes(s))secs.push(s)});
  secs.forEach(s=>{const Q=qs.filter(q=>(q.section||"Details")===s&&(!qEmpty(V[q.k])||q.req));if(!Q.length)return;sec(s);
   Q.forEach(q=>{const v=V[q.k];
+   if(q.type==="split"){lbl("Share of the net income (income less expenses)");table([{h:"To",w:62},{h:"Name",w:CW-130},{h:"Of the director's share",w:40,a:"right"},{h:"Of net income",w:28,a:"right"}],wsdPdfRows(w,v),["Total","","","100%"]);return}
    if(PB_KINDS.has(q.type)&&!qEmpty(v)&&!pbIsLegacy(v)){
     if(q.type==="roster"){lbl(q.t);table([{h:"No.",w:10},{h:"Name",w:50},{h:"Designation",w:36},{h:"Institution",w:42},{h:"Role",w:CW-138}],pbRoster(v).map((r,i)=>[String(i+1),wspNoOther(r.name),r.desig||"",r.inst===PB_RIC?"RIC":r.inst||"",r.role||""]));return}
     if(q.type==="sched"){const R=pbSched(v),days=Math.max(1,...R.map(r=>r.day));lbl(q.t);
@@ -14349,7 +14349,7 @@ function wrpDraw(w,o){o=o||{};const{jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",f
   ...Object.entries(Fi.byCat).map(([c,es])=>[`${c}${es.some(e=>e.item)?": "+es.map(e=>e.item||"").filter(Boolean).join(", "):""}`,`(${pbPKR(es.reduce((s,e)=>s+(+e.amount||0),0))})`]),
   {cells:["Total expenses",`(${pbPKR(Fi.totalOut)})`],b:1,fill:[240,232,222]}];
  table([{h:"Item",w:CW-46},{h:"Amount (PKR)",w:46,a:"right"}],fr,[Fi.net<0?"Net loss":"Net income",Fi.net<0?`(${pbPKR(-Fi.net)})`:pbPKR(Fi.net)]);
- if(Fi.net>0){lbl("Distribution of the net income");table([{h:"To",w:CW-46},{h:"Amount (PKR)",w:46,a:"right"}],[[`Course director, ${wspNoOther(w.director||w.focal||"")} (${Fi.share}%)`,pbPKR(Fi.dir)],[`DME&T fund (${100-Fi.share}%)`,pbPKR(Fi.dme)]])}
+ if(Fi.net>0){lbl("Distribution of the net income");table([{h:"To",w:CW-46},{h:"Amount (PKR)",w:46,a:"right"}],finDist(w,Fi).map(r=>[finLbl(r),pbPKR(r.amt)]))}
  /* 8 remarks */
  const note=String(o.note??w.wrpNote??"").trim();if(note){sec("Remarks and recommendations");note.split(/\n+/).forEach(p=>para(p))}
  /* signatures */
@@ -15859,7 +15859,7 @@ function stFact(k){switch(k){
  case"trainees":return[`${stN1(DB.leaveTypes.filter(x=>x.active).length,"leave type")} · ${stN1(DB.exitTypes.filter(x=>x.active).length,"reason")} · ${stN1(DB.units.length,"unit")}`];
  case"bio":return[mcOn()?`On time if in by ${bdHM(bioMin(mcUsualStart())+mcUsualGrace())} · daily review for ${brdSpecs().length} departments`:"By duty hours"];
  case"forms":{const F=["pgt","sur","rot"].filter(z=>FORM_DEF[z]).map(z=>formCfg(z)).concat(typeof obsCfg==="function"?[obsCfg()]:[]),n=F.filter(c=>formIsOpen(c)).length;return[n===F.length?`All ${n} open`:`${n} of ${F.length} open`]}
- case"work":return[`Proposals ${stN1(stN("proposal_weeks"),"week")} ahead · course director ${stN("director_share")}%`];
+ case"work":return[`Proposals ${stN1(stN("proposal_weeks"),"week")} ahead · income ${(s=>`${s.dir}/${s.fund}/${s.dme}`)(wsShares())}%`];
  case"alerts":return[`Returning in ${stN("return_yellow")} days, completing in ${stN("complete_yellow")} days`];
  case"team":{const n=DB.staff.filter(s=>!s.email).length;return[`${stN1(DB.staff.length,"person","people")}${n?` · ${n} without a login email`:""}`]}
  case"notif":{const K=NT_KINDS.filter(([z])=>ntCan(z));return[`${K.filter(([z])=>ntOn(z,"app")).length} of ${K.length} notices on`]}
@@ -15884,7 +15884,9 @@ function stMore2(){return`<div class="panel" id="set-more"><h3 style="margin:0 0
  ${stRow("Observership: ask the MS office again","after",stIn("obs_wait","days","","Observership follow up with the MS, days"))}${stRow("Observership “ending soon”","",stIn("obs_end","days","","Observership ending soon, days"))}
  <div class="actions" style="justify-content:flex-start;margin-top:12px"><button class="btn small" data-act="st-defaults">Restore all reminder defaults</button></div></div>`}
 function stWsPanel(){return`<div class="panel" id="set-ws"><h3 style="margin:0 0 4px">Workshops</h3>${stRow("Proposal is due","before the workshop",stIn("proposal_weeks","weeks","","Workshop proposal lead time, weeks"))}
- ${stRow("Course director's share of the net income",`the other ${100-stN("director_share")}% goes to the DME&T fund`,stIn("director_share","%","","Course director share, percent"))}</div>`}
+ ${stRow("Course director's share of the net income","divided with the faculty in the proposal",stIn("director_share","%","","Course director share, percent"))}
+ ${stRow("DME&T fund","",stIn("fund_share","%","","DME&T fund share, percent"))}${stRow(WSD_T,"the rest of the net income",`<b id="wsd-rest">${wsShares().dme}%</b>`)}
+ ${stRow("These shares apply to workshops held from","earlier workshops: everything after the course director's share goes to the DME&T fund",`<input type="date" id="wsd-from" aria-label="Shares apply from" value="${esc(DB.settings.ws_split_from||"2027-01-01")}" style="width:auto">`)}</div>`}
 /* settings kept on their own pages: [title, what, button, link or action, who sees it] */
 const ST_LINKS=[["Observership","Fees, attendance time, seats, the form","Open",'data-act="st-obscfg"',"rotating"],["Fingerprint machine","Office computer, numbers and names, staff","Open",'href="#zk"',"zk"],["CPC roster","Committee, time and venue","Open",'data-act="cpc-set"',"cpc"],["Training extension policy","Which exams count, from when","Open",'href="#expol"',"expol"],
  ["Feedback questions","Training feedback and supervisors' feedback","Open",'href="#tfb"',"tfb"],["Certificates","Design and signatures, on each certificates page","Open",'href="#certs"',"certs"],["Lockers","Place, deposit, how many","Open",'data-act="lk-set"',"lockers"]];
@@ -16329,6 +16331,90 @@ document.addEventListener("click",e=>{const t=e.target.closest('[data-act="mn-se
  const b=`<div id="pgt-man" style="margin:8px 0 0;display:grid;gap:6px">${L.length?`<details><summary>Changed by hand · ${L.length}</summary><ul style="margin:6px 0 0;padding-left:18px;display:grid;gap:4px">${L.slice(0,60).map(row).join("")}</ul></details>`:""}${can?`<div><button class="btn small" data-act="mn-set" data-id="${p.id}" data-d="${iso(TODAY)}" data-pick="1">Change a day</button></div>`:""}</div>`;
  const i=h.lastIndexOf("</div>");return i<0?h:h.slice(0,i)+b+h.slice(i)}}
 if(!document.getElementById("p129-css"))document.head.insertAdjacentHTML("beforeend",`<style id="p129-css">#mn-times[hidden]{display:none}td:has(+ .mn-td) .subt{white-space:normal;max-width:15em}td.mn-td{white-space:normal;width:1%}td.mn-td .btn{margin:2px 4px 2px 0;white-space:nowrap}@media(min-width:701px){td.mn-td{min-width:218px}}#io-tbl.mn-can td[data-io]{cursor:pointer}#io-tbl.mn-can td[data-io]:hover{background:var(--sunk)}</style>`);
+/* =====================================================================
+   P130 · HOW A WORKSHOP'S NET INCOME IS DIVIDED (no SQL)
+   - Shares of the net income: course director (DB.settings.director_share,
+     60), DME&T fund (fund_share, 30), the rest (10) to the Director Medical
+     Education and Training. Workshops held before ws_split_from (2027-01-01)
+     keep the earlier rule: course director 60, all the rest to the fund.
+   - Proposal form: a question of a new type "split" (key "split", section
+     "Division of the net income"). The course director's share counts as
+     100: a % is typed for each person in the faculty table and the course
+     director keeps what is left. Names follow the form as they change.
+     Answer: [{name,pct,cd:1},{name,pct},...]; "" when nothing was typed.
+   - Added once to the forms of workshops not yet held (w.pfSplit marks it,
+     so a form from which the office removed it stays without it).
+   - finDist(w,F): the rows shown on the workshop page, report, PDF, text
+     and Excel. F.dme is still the DME&T fund; F.dAmt is the Director's.
+   ===================================================================== */
+const WSD_T="Director Medical Education and Training",WSD_SEC="Division of the net income";
+const wsdN=x=>Math.round((+x||0)*100)/100;
+function wsShares(w){const S=DB.settings||{},c=(v,d,m)=>Math.min(m,Math.max(0,v==null||v===""||isNaN(+v)?d:+v)),dir=c(S.director_share,60,100),on=w?(w.date||(w.month?w.month+"-28":"")):"";
+ if(on&&on<(S.ws_split_from||"2027-01-01"))return{dir,fund:wsdN(100-dir),dme:0};
+ const fund=c(S.fund_share,30,100-dir);return{dir,fund,dme:wsdN(100-dir-fund)}}
+/* the answer, when it is complete */
+function wsdOf(v){const L=Array.isArray(v)?v.filter(r=>r&&r.name!=null):[];return L.length&&L.some(r=>r.cd)&&L.every(r=>r.pct!==""&&r.pct!=null&&+r.pct>=0)?L:null}
+const wsdVal=w=>{const V=wspVals(w)||{},q=(w.pfq||[]).find(q=>q&&q.type==="split");return q?wsdOf(V[q.k]):null};
+{const _f=fin;fin=function(w){const F=_f(w),s=wsShares(w);F.share=s.dir;F.fundPct=s.fund;F.dPct=s.dme;F.dAmt=0;
+ if(F.net>0){F.dir=Math.round(F.net*s.dir/100);F.dme=s.dme?Math.round(F.net*s.fund/100):F.net-F.dir;F.dAmt=s.dme?F.net-F.dir-F.dme:0}return F}}
+/* rows {l: who, n: name, pct: % of the net income, of: % of the director's share, amt} */
+function finDist(w,F,val){F=F||fin(w);const L=val===undefined?wsdVal(w):val,R=[],cd=wspNoOther(w.director||w.focal||"");
+ if(L){const fac=L.filter(r=>!r.cd&&+r.pct>0).map(r=>({l:"Faculty",n:wspNoOther(r.name),of:+r.pct,pct:wsdN(r.pct*F.share/100),amt:Math.round(F.dir*r.pct/100)})),me=L.find(r=>r.cd);
+  R.push({l:"Course director",n:cd||wspNoOther(me.name),of:+me.pct,pct:wsdN(me.pct*F.share/100),amt:F.dir-fac.reduce((s,r)=>s+r.amt,0)},...fac)}
+ else R.push({l:"Course director",n:cd,pct:F.share,amt:F.dir});
+ R.push({l:"DME&T fund",n:"",pct:F.fundPct,amt:F.dme});if(F.dPct)R.push({l:WSD_T,n:"",pct:F.dPct,amt:F.dAmt});return R}
+const finLbl=r=>`${r.l}${r.n?` · ${r.n}`:""} (${r.pct}%)`;
+const finTr=(w,F,x,b)=>finDist(w,F).map(r=>`<tr class="wsd-r"><td>${esc(finLbl(r))}</td><td class="num">${b?"<b>":""}${money(r.amt)}${b?"</b>":""}</td>${x?"<td></td>":""}</tr>`).join("");
+
+/* ---------- the question ---------- */
+PB_KINDS.add("split");FE_PB.push(["split","Division of the course director's share"]);
+const wsdQ=()=>Q("split","How the course director's share is divided","split",{req:true,section:WSD_SEC,d:"Enter a percentage for each faculty member. The course director keeps what is left. Enter 0 for anyone who gets no share."});
+{const _d=defPfQ;defPfQ=function(){return[..._d(),wsdQ()]}}
+{const _u=pbUpgrade;pbUpgrade=function(w){let ch=_u(w);if(!w||!Array.isArray(w.pfq)||w.pfSplit||PUB)return ch;
+ if(w.pfq.some(q=>q&&q.type==="split")){w.pfSplit=1;return true}
+ if(w.pfq.length&&!((+w.stage||0)>=5)){w.pfq.push(wsdQ());w.pfSplit=1;return true}return ch}}
+const wsdW=()=>{if(PUB)return PUB.w;return(DB.workshops||[]).find(x=>x.id===route.id)||null};
+const wsdKey=n=>wrpKey(wspNoOther(n))||wspNoOther(n).trim().toLowerCase();
+function wsdRow(r,s){return`<li class="sbrow wsd" data-n="${esc(r.name)}" data-cd="${r.cd?1:0}"><span class="wsd-n"><b>${esc(wspNoOther(r.name)||(r.cd?"Course director":""))}</b><small>${r.cd?"Course director, keeps the rest":"Faculty"}</small></span>
+ <label class="wsd-p"><input type="number" min="0" max="100" step="any" inputmode="decimal" data-f="pct" value="${esc(r.pct??"")}" ${r.cd?"readonly tabindex=-1":s.dis?"disabled":""} aria-label="${esc(`Percentage for ${wspNoOther(r.name)||"the course director"}`)}"><span>%</span></label><span class="wsd-o"></span></li>`}
+function wsdHtml(v,name,dis){const s=wsShares(wsdW()),L=Array.isArray(v)&&v.length?v:[{name:"",pct:100,cd:1}];
+ return`<div class="sbw" data-sbw="split" data-name="${esc(name)}"${dis?' data-dis="1"':""}><p class="wsd-net">Net income (income less expenses): <b>${s.dir}%</b> course director and faculty · <b>${s.fund}%</b> DME&T fund${s.dme?` · <b>${s.dme}%</b> ${WSD_T}`:""}</p>
+ <p class="subt" style="margin:0">Below, the ${s.dir}% is counted as 100%.</p><ol class="sbrows">${L.map(r=>wsdRow(r,{dis})).join("")}</ol><div class="sbtot wsd-t" aria-live="polite"></div></div>`}
+/* rows follow the course director and the faculty table on the same form */
+function wsdSync(w){const root=w.closest("form,#propform");if(!root)return;const pre=w.dataset.name.slice(0,w.dataset.name.length-((wsdW()?.pfq||[]).find(q=>q.type==="split")?.k||"split").length),ol=w.querySelector(".sbrows");
+ const old=[...ol.children].map(li=>({name:li.dataset.n,cd:li.dataset.cd==="1",pct:li.querySelector("input").value})),was=new Map(old.filter(r=>!r.cd).map(r=>[wsdKey(r.name),r.pct]));
+ const de=root.querySelector(`[name="${CSS.escape(pre+"director")}"]`),cd=de?qRead(root,{type:"dd"},pre+"director"):old.find(r=>r.cd)?.name||"",ro=root.querySelector('.sbw[data-sbw="roster"]');
+ let fac=old.filter(r=>!r.cd);if(ro){const seen=new Set([wsdKey(cd)]);fac=pbReadRoster(ro).filter(r=>r.name&&r.role!=="Course director").map(r=>({name:r.name,pct:was.get(wsdKey(r.name))??""})).filter(r=>{const k=wsdKey(r.name);if(seen.has(k))return false;seen.add(k);return true})}
+ const want=[{name:cd==="Other"?"":cd,cd:1,pct:""},...fac],sig=L=>L.map(r=>r.name).join("|");
+ if(sig(want)!==sig(old))ol.innerHTML=want.map(r=>wsdRow(r,{dis:w.dataset.dis==="1"})).join("");wsdCalc(w)}
+function wsdCalc(w){const s=wsShares(wsdW()),L=[...w.querySelectorAll(".sbrow")],me=L.find(l=>l.dataset.cd==="1"),F=L.filter(l=>l!==me),val=l=>l.querySelector("input").value.trim();
+ const sum=wsdN(F.reduce((t,l)=>t+(+val(l)||0),0)),left=wsdN(100-sum),miss=F.filter(l=>val(l)==="").length,bad=left<0||F.some(l=>+val(l)<0);
+ if(me)me.querySelector("input").value=left<0?0:left;L.forEach(l=>{const v=val(l);l.querySelector(".wsd-o").textContent=v===""?"":`${wsdN(v*s.dir/100)}% of the net income`});
+ const t=w.querySelector(".wsd-t");t.classList.toggle("bad",bad);t.textContent=left<0?`The faculty shares add up to ${sum}%. They cannot be more than 100%.`:!F.length?"Add the faculty in the faculty table above; they will appear here.":miss?`${miss} faculty member${miss===1?"":"s"} still to fill in. Enter 0 for no share.`:`Total 100%: faculty ${sum}%, course director ${left}%.`}
+function wsdRead(w){wsdSync(w);const L=[...w.querySelectorAll(".sbrow")].map(l=>{const v=l.querySelector("input").value.trim(),o={name:l.dataset.n,pct:v===""?"":+v};if(l.dataset.cd==="1")o.cd=1;return o}),F=L.filter(r=>!r.cd);
+ if(F.length?F.every(r=>r.pct===""):!L[0]?.name)return"";return L}
+const wsdLine=r=>`${wspNoOther(r.name)||"Course director"}${r.cd?" (course director)":""}: ${r.pct===""?"not given":r.pct+"%"}`;
+{const _c=pbCtrl;pbCtrl=function(q,v,name,dis){return q.type==="split"?wsdHtml(v,name,dis):_c(q,v,name,dis)}}
+{const _r=pbRead;pbRead=function(root,q,name){if(q.type!=="split")return _r(root,q,name);const w=root.querySelector(`.sbw[data-name="${CSS.escape(name)}"]`);return w?wsdRead(w):""}}
+{const _k=pbCheck;pbCheck=function(q,v,vals){if(q.type!=="split")return _k(q,v,vals);const E=[],F=v.filter(r=>!r.cd);F.forEach(r=>{if(r.pct==="")E.push(`${q.t}: enter the percentage for ${wspNoOther(r.name)} (0 for no share)`);else if(+r.pct<0)E.push(`${q.t}: ${wspNoOther(r.name)} cannot have less than 0%`)});
+ const s=wsdN(F.reduce((t,r)=>t+(+r.pct||0),0));if(s>100)E.push(`${q.t}: the faculty shares add up to ${s}%, more than 100%`);return E}}
+{const _s=pbShow;pbShow=function(q,v){if(q.type!=="split")return _s(q,v);return`<ul class="cm">${v.map(r=>`<li>${esc(wsdLine(r))}</li>`).join("")}</ul>`}}
+{const _t=pbText;pbText=function(q,v){return q.type==="split"?v.map(wsdLine).join("; "):_t(q,v)}}
+{const _i=pbInit;pbInit=function(w){const n=!w.dataset.init;_i(w);if(n&&w.dataset.sbw==="split")wsdSync(w)}}
+const wsdLater=e=>{const t=e.target,f=t&&t.closest&&t.closest("form,#propform");if(!f)return;const s=f.querySelector('.sbw[data-sbw="split"]');if(!s)return;if(s.contains(t)){if(e.type!=="click")wsdCalc(s);return}
+ if(e.type==="click"?t.closest("[data-sb]"):t.closest('.sbw[data-sbw="roster"]')||/director(-other)?$/.test(t.name||""))setTimeout(()=>{if(s.isConnected)wsdSync(s)},0)};
+["click","input","change"].forEach(k=>document.addEventListener(k,wsdLater,k==="click"));
+
+/* ---------- the proposal PDF: who gets what ---------- */
+function wsdPdfRows(w,v){const s=wsShares(w),L=wsdOf(v),V=wspVals(w)||{},R=[];
+ if(L)L.forEach(r=>{if(r.cd||+r.pct>0)R.push([r.cd?"Course director":"Faculty",wspNoOther(r.name)||"—",r.pct+"%",wsdN(r.pct*s.dir/100)+"%"])});
+ else R.push(["Course director and faculty",(wspNoOther(V.director||w.director||"")||"—")+" (division not given)","100%",s.dir+"%"]);
+ R.push(["DME&T fund","","",s.fund+"%"]);if(s.dme)R.push([WSD_T,"","",s.dme+"%"]);return R}
+
+/* ---------- Settings ---------- */
+document.addEventListener("change",e=>{if(e.target&&["director_share","fund_share"].includes(e.target.dataset?.setting))setTimeout(()=>{const x=document.getElementById("wsd-rest");if(x)x.textContent=wsShares().dme+"%"},0)});
+document.addEventListener("change",e=>{const t=e.target;if(!t||t.id!=="wsd-from"||isViewer())return;if(!t.value)return render();DB.settings.ws_split_from=t.value;log(`Workshop income: the present shares apply from ${fd(t.value)}`,"settings");persist();toast("Saved");render()});
+if(!document.getElementById("p130-css"))document.head.insertAdjacentHTML("beforeend",`<style id="p130-css">.wsd-net{margin:0;padding:8px 10px;border-radius:8px;background:var(--gold-soft)}.sbw[data-sbw=split] .sbrow.wsd{grid-template-columns:minmax(0,1fr) 116px 150px;align-items:center}.wsd-n small{display:block;color:var(--muted);font-size:12px}.wsd-p{display:flex;align-items:center;gap:6px;margin:0}.wsd-p input{width:100%;min-width:0;text-align:right}.wsd-o{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}.wsd-t.bad{color:var(--bad);font-weight:600}table.prop .sbw[data-sbw=split] .sbrow.wsd{grid-template-columns:minmax(0,1fr) 104px}table.prop .wsd-o{grid-column:1/-1}@media(max-width:600px){.sbw[data-sbw=split] .sbrow.wsd{grid-template-columns:minmax(0,1fr) 104px}.wsd-o{grid-column:1/-1}}</style>`);
 
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{

@@ -15,7 +15,7 @@
    Settings kept elsewhere (online forms, observership fees and times,
    weekly off days, my preferences) are reachable from here too.
    ===================================================================== */
-const ST_DEF={return_red:14,return_yellow:30,complete_red:30,complete_yellow:90,leave_soon:14,leave_recent:7,cert_warn:90,overload:10,proposal_weeks:8,director_share:60,
+const ST_DEF={return_red:14,return_yellow:30,complete_red:30,complete_yellow:90,leave_soon:14,leave_recent:7,cert_warn:90,overload:10,proposal_weeks:8,director_share:60,fund_share:30,
  ac_soon:180,obs_wait:14,obs_end:3,task_soon:3,backup_days:7};
 const stN=(k)=>{const v=DB&&DB.settings?DB.settings[k]:undefined;return v===undefined||v===null||v===""||isNaN(+v)?ST_DEF[k]:+v};
 {const _r=render;render=function(){if(DB&&DB.settings&&typeof OBS_WAIT!=="undefined")OBS_WAIT=stN("obs_wait");return _r.apply(this,arguments)}}
@@ -81,7 +81,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sttab],[da
  const a=b.dataset.act;if(isViewer())return;
  if(a==="st-rotoff")return sheetRotOff();if(a==="st-obscfg")return sheetObsCfg();
  if(a==="st-defaults"){if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Tap again to restore the defaults";return}
-  Object.entries(ST_DEF).forEach(([k,v])=>{if(k!=="director_share"&&k!=="proposal_weeks")DB.settings[k]=v});log("Alert and reminder settings restored to the defaults");persist();toast("Defaults restored");render()}},true);
+  Object.entries(ST_DEF).forEach(([k,v])=>{if(k!=="director_share"&&k!=="fund_share"&&k!=="proposal_weeks")DB.settings[k]=v});log("Alert and reminder settings restored to the defaults");persist();toast("Defaults restored");render()}},true);
 document.addEventListener("input",e=>{if(e.target.id==="st-q")stFind(e.target.value)});
 /* after any redraw of Settings, keep the search applied */
 {const _r=render;render=function(){const r=_r.apply(this,arguments);if(route.v==="settings"&&UI.setQ)setTimeout(()=>stFind(UI.setQ),0);return r}}

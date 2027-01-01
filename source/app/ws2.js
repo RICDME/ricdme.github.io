@@ -154,8 +154,7 @@ function vWs(){
     ${w.expenses.map(e=>`<tr><td>${esc(e.cat||"Other")}${e.item?` <span class="code">${esc(e.item)}</span>`:""}</td><td class="num">− ${money(e.amount)}</td><td><button class="btn link" data-act="ws-rmexp" data-id="${e.id}">Remove</button></td></tr>`).join("")||`<tr><td colspan="3" class="code">No expenses recorded</td></tr>`}
     <tr class="tot"><td>Total expenses</td><td class="num">− ${money(F.totalOut)}</td><td></td></tr>
     <tr class="tot"><td>Net income</td><td class="num"><b class="${F.net<0?"d-red":""}">${money(F.net)}</b></td><td></td></tr>
-    <tr><td>Course director (${F.share}%)</td><td class="num">${money(F.dir)}</td><td></td></tr>
-    <tr><td>DME&T fund (${100-F.share}%)</td><td class="num">${money(F.dme)}</td><td></td></tr></tbody></table></div>
+    ${finTr(w,F,1)}</tbody></table></div>
     <div class="actions" style="padding:12px 16px"><button class="btn small" data-act="ws-fee">Registration fees</button><button class="btn small" data-act="ws-exp">Add expense</button><button class="btn small" data-act="ws-inc">Add other income</button></div>
     ${F.net<0?`<p class="code" style="padding:0 16px 12px;margin:0">Net is negative, so there is nothing to distribute.</p>`:""}</div>
   </div>
@@ -200,7 +199,7 @@ function wsAction(a,b){
   <label class="f">Workshop date<input type="date" name="date" value="${w.date||w.month+"-15"}"></label>
   <div class="grid2"><label class="f">Venue<select name="venue">${opt(VENUES,w.venue||"Auditorium")}</select></label><label class="f">Seats<input type="number" min="1" name="seats" value="${w.seats||30}"></label></div>
   <label class="f">Registration fee (PKR) <span class="h">0 for free</span><input type="number" min="0" step="100" name="fee" value="${w.fee??0}"></label>
-  <label class="f">Course director <span class="h">receives ${DB.settings.director_share??60}% of net income</span><input name="director" list="ws-fac2" value="${esc(w.director||w.focal)}"><datalist id="ws-fac2">${DB.faculty.map(f=>`<option value="${esc(facName(f))}">`).join("")}</datalist></label>
+  <label class="f">Course director <span class="h">the share of net income (${DB.settings.director_share??60}%) is divided with the faculty</span><input name="director" list="ws-fac2" value="${esc(w.director||w.focal)}"><datalist id="ws-fac2">${DB.faculty.map(f=>`<option value="${esc(facName(f))}">`).join("")}</datalist></label>
   <div class="flag info">Fees are charged only where the Office of the Executive Director and the Department of Medical Education and Training agree.</div>
   <label class="f">Approval note <span class="h">optional</span><textarea name="note"></textarea></label>`,()=>{
   const d=fv("date");if(!d)return fail("Enter the date.");if(!(+fv("seats")>0))return fail("Enter the number of seats.");
